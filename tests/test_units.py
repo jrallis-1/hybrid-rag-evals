@@ -210,3 +210,23 @@ def test_answers_without_citations_are_flagged_unless_abstaining():
     assert check_citations("Metformin is fine.", hits, {}).uncited
     assert not check_citations("The provided labels do not cover this.", hits, {}).uncited
     assert not check_citations("Lactic acidosis [1].", hits, {}).uncited
+
+
+# --- usage events ---
+
+
+def test_event_log_is_a_noop_without_a_url_and_reads_proxy_headers():
+    from ragevals.events import EventLog, request_meta
+
+    log = EventLog(None, "rag")
+    log.record("page", ip="1.2.3.4")  # must not raise or start a thread
+    assert log._thread is None
+    meta = request_meta(
+        {"x-real-ip": "203.0.113.7", "cf-ipcountry": "GB", "referer": "https://linkedin.com/"}
+    )
+    assert meta == {
+        "ip": "203.0.113.7",
+        "country": "GB",
+        "referrer": "https://linkedin.com/",
+        "user_agent": None,
+    }

@@ -94,3 +94,19 @@ def test_api_ask_with_fake_llm(stack):
         assert body["invalid_citations"] == [9]
     finally:
         api.app.dependency_overrides.clear()
+
+
+def test_event_log_writes_rows_in_the_background():
+    import psycopg
+
+    from ragevals.events import EventLog
+
+    log = EventLog(URL, "rag-test")
+    log.record("ask", question="tendon rupture?", detail={"citations": 4}, ms=1200, ok=True, ip="203.0.113.7")
+    log.flush()
+    with psycopg.connect(URL) as conn:
+        row = conn.execute(
+            "SELECT action, question, detail, ip FROM events WHERE app = 'rag-test'"
+        ).fetchone()
+        conn.execute("DROP TABLE events")
+    assert row == ("ask", "tendon rupture?", {"citations": 4}, "203.0.113.7")

@@ -26,6 +26,7 @@ from pydantic import BaseModel, Field
 from . import corpus, db
 from .answer import LLM, GeminiLLM, answer
 from .config import ROOT, settings
+from .events import EventLog, request_meta
 from .pipeline import CONFIGS, Stack, stack
 from .ratelimit import Limit, RateLimiter, client_ip
 from .retrieve import Hit
@@ -186,8 +187,15 @@ class AskOut(BaseModel):
     llm_ms: float
 
 
+@lru_cache
+def get_events() -> EventLog:
+    return EventLog(settings().analytics_database_url, "rag")
+
+
 @app.api_route("/", methods=["GET", "HEAD"], include_in_schema=False)
-def page() -> FileResponse:
+def page(request: Request) -> FileResponse:
+    if request.method == "GET":
+        get_events().record("page", **request_meta(request.headers))
     return FileResponse(STATIC / "index.html")
 
 
@@ -198,6 +206,7 @@ def health() -> dict:
 
 @app.get("/search", response_model=SearchOut, dependencies=[Depends(limit("search"))])
 def search(
+    request: Request,
     st: Annotated[Stack, Depends(get_stack)],
     urls: Annotated[dict[str, str], Depends(get_urls)],
     q: Annotated[str, Query(min_length=2, max_length=500)],
@@ -205,6 +214,14 @@ def search(
     k: Annotated[int, Query(ge=1, le=20)] = 5,
 ) -> SearchOut:
     hits, ms = _search(st, retriever, q, k)
+    get_events().record(
+        "search",
+        question=q,
+        detail={"retriever": retriever, "top": [h.id for h in hits[:3]]},
+        ms=int(ms),
+        ok=True,
+        **request_meta(request.headers),
+    )
     return SearchOut(retriever=retriever, hits=[_out(h, urls) for h in hits], ms=ms)
 
 
@@ -212,6 +229,7 @@ def search(
     "/api/compare", response_model=CompareOut, dependencies=[Depends(limit("search", cost=len(CONFIGS)))]
 )
 def compare(
+    request: Request,
     st: Annotated[Stack, Depends(get_stack)],
     urls: Annotated[dict[str, str], Depends(get_urls)],
     q: Annotated[str, Query(min_length=2, max_length=500)],
@@ -221,6 +239,14 @@ def compare(
     for name in CONFIGS:
         hits, ms = _search(st, name, q, k)
         results.append(SearchOut(retriever=name, hits=[_out(h, urls) for h in hits], ms=ms))
+    get_events().record(
+        "compare",
+        question=q,
+        detail={r.retriever: [h.id for h in r.hits[:1]] for r in results},
+        ms=int(sum(r.ms for r in results)),
+        ok=True,
+        **request_meta(request.headers),
+    )
     return CompareOut(query=q, results=results)
 
 
@@ -241,6 +267,7 @@ def evals() -> dict:
 
 @app.post("/ask", response_model=AskOut, dependencies=[Depends(limit("ask"))])
 def ask(
+    request: Request,
     body: AskIn,
     st: Annotated[Stack, Depends(get_stack)],
     urls: Annotated[dict[str, str], Depends(get_urls)],
@@ -256,6 +283,21 @@ def ask(
         result = answer(body.question, hits, llm, urls)
     except RuntimeError as err:
         raise HTTPException(502, f"The language model is unavailable right now ({err}).") from err
+    llm_ms = round((time.perf_counter() - started) * 1000, 1)
+    get_events().record(
+        "ask",
+        question=body.question,
+        detail={
+            "retriever": body.retriever,
+            "citations": len(result.citations),
+            "uncited": result.uncited,
+            "invalid": result.invalid_citations,
+            "drugs": sorted({h.slug for h in hits}),
+        },
+        ms=int(retrieval_ms + llm_ms),
+        ok=not result.uncited,
+        **request_meta(request.headers),
+    )
     return AskOut(
         answer=result.text,
         citations=result.citations,
@@ -263,5 +305,5 @@ def ask(
         uncited=result.uncited,
         retrieved=[_out(h, urls) for h in hits],
         retrieval_ms=retrieval_ms,
-        llm_ms=round((time.perf_counter() - started) * 1000, 1),
+        llm_ms=llm_ms,
     )

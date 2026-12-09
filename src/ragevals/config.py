@@ -21,6 +21,8 @@ class Settings(BaseSettings):
     # Optional, for /ask and answer-quality evals.
     gemini_api_key: str | None = None
     gemini_model: str = "gemini-flash-latest"
+    # Optional usage analytics (shared "events" table with the other portfolio demos)
+    analytics_database_url: str | None = None
     # Public demo limits (per client IP + daily total). Behind a proxy set TRUST_PROXY=true.
     trust_proxy: bool = False
     warmup: bool = True
