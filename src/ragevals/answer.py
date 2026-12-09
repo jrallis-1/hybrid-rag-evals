@@ -12,12 +12,15 @@ import re
 from dataclasses import dataclass
 from typing import Protocol
 
+import httpx
+
 from .retrieve import Hit
 
 SYSTEM = """You answer questions about FDA prescribing information.
 Use ONLY the numbered label excerpts provided. Cite every claim with [n].
 If the excerpts do not answer the question, say: "The provided labels do not cover this."
-Be concise. This is information from drug labels, not medical advice."""
+Be concise. Plain Markdown only (short headings, bullets, bold). Never use LaTeX or $...$: write "age >= 65".
+This is information from drug labels, not medical advice."""
 
 
 class LLM(Protocol):
@@ -25,21 +28,37 @@ class LLM(Protocol):
 
 
 class GeminiLLM:
-    def __init__(self, api_key: str, model: str):
-        from google import genai
+    """Gemini over REST (httpx): one dependency fewer than the SDK, same request."""
 
-        self._client = genai.Client(api_key=api_key)
-        self._model = model
+    def __init__(self, api_key: str, model: str, client: httpx.Client | None = None):
+        self._key, self._model = api_key, model
+        self._http = client or httpx.Client(timeout=45)
+        self.last_tokens = 0
 
     def complete(self, system: str, prompt: str) -> str:
-        from google.genai import types
-
-        res = self._client.models.generate_content(
-            model=self._model,
-            contents=prompt,
-            config=types.GenerateContentConfig(system_instruction=system, temperature=0.0),
+        res = self._http.post(
+            f"https://generativelanguage.googleapis.com/v1beta/models/{self._model}:generateContent",
+            headers={"x-goog-api-key": self._key},
+            json={
+                "systemInstruction": {"parts": [{"text": system}]},
+                "contents": [{"role": "user", "parts": [{"text": prompt}]}],
+                "generationConfig": {
+                    "temperature": 0,
+                    "maxOutputTokens": 2048,
+                    "thinkingConfig": {"thinkingLevel": "low"},  # thinking tokens count against the limit
+                },
+            },
         )
-        return res.text or ""
+        data = res.json()
+        if res.status_code != 200:
+            raise RuntimeError(f"Gemini HTTP {res.status_code}: {data.get('error', {}).get('message', '')}")
+        self.last_tokens = data.get("usageMetadata", {}).get("totalTokenCount", 0)
+        candidate = data.get("candidates", [{}])[0]
+        parts = candidate.get("content", {}).get("parts", [])
+        text = "".join(p.get("text", "") for p in parts if not p.get("thought")).strip()
+        if candidate.get("finishReason") == "MAX_TOKENS":
+            text += "\n\n(The answer was cut short by the length limit.)"
+        return text
 
 
 @dataclass
@@ -55,7 +74,9 @@ def build_prompt(question: str, hits: list[Hit]) -> str:
 
 
 def check_citations(text: str, hits: list[Hit], urls: dict[str, str]) -> Answer:
-    cited = sorted({int(n) for n in re.findall(r"\[(\d+)\]", text)})
+    # [1], [1, 3] and [1][3] all count
+    groups = re.findall(r"\[(\d+(?:\s*,\s*\d+)*)\]", text)
+    cited = sorted({int(n) for g in groups for n in re.split(r"\s*,\s*", g)})
     valid = [n for n in cited if 1 <= n <= len(hits)]
     return Answer(
         text=text,

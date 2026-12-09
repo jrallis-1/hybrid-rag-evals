@@ -21,9 +21,7 @@ dependencies = [
 ragevals = "ragevals.cli:main"
 
 [project.optional-dependencies]
-gemini = [
-    "google-genai>=3.8.0",
-]
+gemini = []
 
 [build-system]
 requires = ["uv_build>=0.13.13,<0.14.0"]

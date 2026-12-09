@@ -9,7 +9,7 @@ RUN uv sync --frozen --no-dev --no-install-project
 
 COPY src ./src
 COPY data ./data
-COPY evals/golden.yaml ./evals/golden.yaml
+COPY evals ./evals
 RUN uv sync --frozen --no-dev
 
 RUN useradd --create-home app && mkdir -p /app/.cache && chown app /app/.cache

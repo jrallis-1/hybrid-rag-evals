@@ -162,6 +162,12 @@ def test_citations_are_checked_and_mapped_by_code():
     assert a.invalid_citations == [7]
 
 
+def test_grouped_citations_count_each_number():
+    hits = [hit("metformin:a:0"), hit("warfarin:a:0"), hit("carbamazepine:a:0")]
+    a = check_citations("Both bleed [1, 3]. Also [2][3].", hits, {})
+    assert [c["n"] for c in a.citations] == [1, 2, 3]
+
+
 def test_answer_without_context_does_not_call_the_llm():
     class Boom:
         def complete(self, system, prompt):

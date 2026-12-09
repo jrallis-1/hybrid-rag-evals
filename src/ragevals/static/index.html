@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>hybrid-rag-evals · demo</title>
+<style>
+  :root {
+    --bg: #f6f8f8; --panel: #ffffff; --ink: #14212b; --muted: #5b6b76; --line: #dde5e8;
+    --accent: #0f766e; --accent-soft: #e3f3f1; --warn: #9a3412; --warn-soft: #fff1e8;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    /* sequential blue ramp (dataviz reference palette) */
+    --s100: #cce3fd; --s200: #9dc8f7; --s300: #6aabf1; --s400: #338ced; --s500: #2370cd; --s600: #1757ac; --s700: #0e3d7e;
+    --series-1: #257de0;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; color: var(--ink); background: var(--bg); }
+  header { background: var(--panel); border-bottom: 1px solid var(--line); }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 20px; }
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 0 6px; }
+  h1 { font-size: 20px; margin: 0; letter-spacing: -0.01em; }
+  h1 span { color: var(--accent); }
+  h2 { font-size: 16px; margin: 0 0 4px; }
+  .sub { color: var(--muted); margin: 2px 0 12px; max-width: 780px; }
+  .links a { color: var(--accent); text-decoration: none; margin-left: 14px; font-size: 14px; }
+  nav { display: flex; gap: 4px; }
+  nav button { border: 0; background: none; padding: 10px 14px; font: inherit; color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent; }
+  nav button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); font-weight: 600; }
+  main { padding: 22px 0 60px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 18px; margin-bottom: 16px; }
+  input, textarea, select { font: inherit; width: 100%; border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; background: #fff; color: var(--ink); }
+  input:focus, textarea:focus, select:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent); }
+  .row { display: flex; gap: 10px; align-items: flex-start; }
+  .btn { background: var(--accent); color: #fff; border: 0; border-radius: 8px; padding: 10px 18px; font: inherit; font-weight: 600; cursor: pointer; white-space: nowrap; }
+  .btn:disabled { opacity: 0.5; cursor: default; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .chip { border: 1px solid var(--line); background: var(--bg); border-radius: 999px; padding: 5px 12px; font-size: 13px; cursor: pointer; color: var(--ink); }
+  .chip:hover { border-color: var(--accent); }
+  .chip small { color: var(--muted); margin-left: 6px; }
+  .muted { color: var(--muted); font-size: 13px; }
+  .error { background: var(--warn-soft); color: var(--warn); border-radius: 8px; padding: 10px 12px; margin: 12px 0; }
+  [hidden] { display: none !important; }
+
+  /* compare */
+  .cols:empty { display: none; }
+  .cols { display: grid; grid-template-columns: repeat(5, minmax(200px, 1fr)); gap: 10px; overflow-x: auto; padding-bottom: 6px; }
+  .col h3 { font: 600 13px var(--mono); margin: 0 0 2px; }
+  .col .ms { font: 12px var(--mono); color: var(--muted); margin-bottom: 8px; }
+  .hit { border: 1px solid var(--line); background: var(--panel); border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; font-size: 13px; transition: box-shadow .1s; }
+  .hit.same { box-shadow: 0 0 0 2px var(--s400); }
+  .hit .who { font-weight: 600; display: flex; justify-content: space-between; gap: 6px; }
+  .hit .sec { color: var(--muted); font-size: 12px; }
+  .hit .txt { margin-top: 4px; color: #33434e; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+  .ranks { margin-top: 6px; display: flex; gap: 4px; flex-wrap: wrap; }
+  .rk { font: 11px var(--mono); border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; color: var(--muted); }
+
+  /* evals */
+  .controls { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; }
+  .controls select { width: auto; }
+  table.heat { border-collapse: separate; border-spacing: 2px; width: 100%; font-size: 14px; }
+  table.heat th { font-weight: 600; text-align: left; padding: 6px 8px; color: var(--muted); font-size: 13px; }
+  table.heat td { padding: 8px; text-align: center; font: 13px var(--mono); border-radius: 4px; }
+  table.heat td.name { text-align: left; font-weight: 600; background: none; }
+  .bars { display: grid; grid-template-columns: 150px 1fr 70px; gap: 6px 10px; align-items: center; font-size: 13px; }
+  .bar-track { height: 14px; position: relative; }
+  .bar { height: 14px; background: var(--series-1); border-radius: 0 4px 4px 0; }
+  .bar-label { font: 12px var(--mono); color: var(--ink); }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid-q { border-collapse: separate; border-spacing: 2px; font-size: 13px; width: 100%; }
+  .grid-q th { font-weight: 600; color: var(--muted); font-size: 12px; text-align: left; padding: 4px 6px; }
+  .grid-q td { padding: 3px 6px; }
+  .grid-q td.cell { width: 72px; text-align: center; font: 12px var(--mono); border-radius: 4px; cursor: default; }
+  .grid-q tr:hover td.q { color: var(--accent); }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin: 8px 0 12px; }
+  .legend i { display: inline-block; width: 14px; height: 14px; border-radius: 3px; vertical-align: -3px; margin-right: 5px; border: 1px solid var(--line); }
+  #tip { position: fixed; pointer-events: none; background: #0f1b22; color: #e6eef2; font-size: 12px; padding: 6px 8px; border-radius: 6px; max-width: 340px; z-index: 10; }
+
+  /* ask */
+  .answer { border-left: 3px solid var(--accent); padding: 2px 0 2px 16px; margin-top: 16px; }
+  .answer p { margin: 6px 0; }
+  .answer sup a { color: var(--accent); text-decoration: none; font-weight: 600; }
+  .answer ul { padding-left: 20px; }
+  .src { font-size: 13px; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin-top: 8px; background: var(--panel); }
+  .src.cited { border-color: var(--accent); }
+  .src b { font-family: var(--mono); }
+  @media (max-width: 760px) { .two { grid-template-columns: 1fr; } .row { flex-direction: column; } .btn { width: 100%; } .bars { grid-template-columns: 110px 1fr 60px; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="top">
+      <h1>hybrid-rag<span>-evals</span></h1>
+      <div class="links"><a href="https://github.com/jrallis-1/hybrid-rag-evals">GitHub</a><a href="/docs">API docs</a></div>
+    </div>
+    <p class="sub">Retrieval over 44 FDA drug labels in Postgres (pgvector + full-text), compared across five configurations and scored by an eval harness that gates every change in CI.</p>
+    <nav role="tablist">
+      <button role="tab" aria-selected="true" data-tab="compare">Compare retrievers</button>
+      <button role="tab" aria-selected="false" data-tab="evals">Evals</button>
+      <button role="tab" aria-selected="false" data-tab="ask">Ask</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section id="tab-compare">
+    <div class="panel">
+      <div class="row">
+        <input id="cq" maxlength="500" placeholder="Ask about any of the 44 drugs, e.g. HLA-B*1502 carbamazepine">
+        <button class="btn" id="cgo">Search all 5</button>
+      </div>
+      <div class="chips" id="cex"></div>
+      <p class="muted" style="margin:10px 0 0">Hover a result to see where the same chunk ranks in the other configurations. Badges show each stage's rank (v = vector, l = lexical, r = rerank).</p>
+    </div>
+    <div id="cerr" class="error" hidden></div>
+    <div id="cstatus" class="muted" hidden>Searching… the reranker takes a second or two on CPU.</div>
+    <div class="cols" id="cols"></div>
+  </section>
+
+  <section id="tab-evals" hidden>
+    <div class="panel">
+      <div class="controls">
+        <h2 style="margin:0">Benchmark: 60 questions, 5 classes</h2>
+        <span style="flex:1"></span>
+        <label class="muted" for="metric">Metric</label>
+        <select id="metric">
+          <option value="mrr@10">MRR@10</option><option value="hit@1">Hit@1</option><option value="hit@5">Hit@5</option>
+          <option value="ndcg@10">nDCG@10</option><option value="recall@10">Drug recall@10</option>
+        </select>
+      </div>
+      <table class="heat" id="heat"></table>
+      <p class="muted">Darker = better. The CI gate fails a change if any class drops more than 0.02 in MRR@10 or Hit@5 against the committed baseline.</p>
+    </div>
+    <div class="two">
+      <div class="panel"><h2 id="bars-title">Overall MRR@10</h2><p class="muted">Higher is better.</p><div class="bars" id="bars-q"></div></div>
+      <div class="panel"><h2>Median latency per query</h2><p class="muted">Lower is better. CPU only, no GPU.</p><div class="bars" id="bars-l"></div></div>
+    </div>
+    <div class="panel">
+      <h2>Every question: rank of the first relevant chunk</h2>
+      <div class="legend">
+        <span><i style="background:var(--s600)"></i>rank 1</span>
+        <span><i style="background:var(--s300)"></i>rank 2–3</span>
+        <span><i style="background:var(--s100)"></i>rank 4–10</span>
+        <span><i style="background:#fff"></i>not in top 10</span>
+      </div>
+      <table class="grid-q" id="gridq"></table>
+    </div>
+  </section>
+
+  <section id="tab-ask" hidden>
+    <div class="panel">
+      <div class="row">
+        <input id="aq" maxlength="500" placeholder="e.g. Which antibiotics have a boxed warning about tendon rupture?">
+        <button class="btn" id="ago">Ask</button>
+      </div>
+      <div class="chips" id="aex"></div>
+      <p class="muted" style="margin:10px 0 0">Retrieval with hybrid + rerank, then Gemini answers from the top 6 excerpts only. Code checks every [n] citation against what was retrieved and adds the DailyMed links; the model does not write links.</p>
+    </div>
+    <div id="aerr" class="error" hidden></div>
+    <div id="astatus" class="muted" hidden>Retrieving and answering…</div>
+    <div id="answer" class="answer" hidden></div>
+    <div id="ameta" class="muted" style="margin-top:8px"></div>
+    <div id="sources"></div>
+  </section>
+
+  <p class="muted" style="margin-top:28px">FDA prescribing information via openFDA (frozen snapshot), not medical advice. Requests are rate limited.</p>
+</main>
+<div id="tip" hidden></div>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var CONFIGS = ["lexical", "vector", "vector-no-header", "hybrid", "hybrid+rerank"];
+  var CLASSES = ["lookup", "paraphrase", "keyword", "reverse", "comparison"];
+  var COMPARE_EX = [
+    ["HLA-B*1502 carbamazepine", "keyword"],
+    ["Will amlodipine make my ankles swell?", "paraphrase"],
+    ["Which medicine's boxed warning is about thyroid C-cell tumors?", "reverse"],
+    ["Which blood thinner warns that stopping it early raises the risk of stroke and clots?", "the one every config misses"]
+  ];
+  var ASK_EX = [
+    "Which antibiotics have a boxed warning about tendon rupture?",
+    "Can someone with poor kidney function take metformin?",
+    "Compare the bleeding warnings for warfarin and apixaban",
+    "What is the treatment for a broken leg?"
+  ];
+
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function pretty(section) { return section.replace(/_/g, " "); }
+  async function getJSON(url, opts) {
+    var r = await fetch(url, opts);
+    var body = await r.json().catch(function () { return {}; });
+    if (!r.ok) throw new Error(body.detail || ("HTTP " + r.status));
+    return body;
+  }
+
+  // tabs
+  var loaded = {};
+  document.querySelectorAll("nav button").forEach(function (b) {
+    b.onclick = function () {
+      document.querySelectorAll("nav button").forEach(function (x) { x.setAttribute("aria-selected", String(x === b)); });
+      ["compare", "evals", "ask"].forEach(function (t) { $("tab-" + t).hidden = t !== b.dataset.tab; });
+      if (b.dataset.tab === "evals" && !loaded.evals) loadEvals();
+    };
+  });
+
+  // tooltip
+  var tip = $("tip");
+  function showTip(e, html) { tip.innerHTML = html; tip.hidden = false; tip.style.left = Math.min(e.clientX + 12, innerWidth - 360) + "px"; tip.style.top = (e.clientY + 14) + "px"; }
+  function hideTip() { tip.hidden = true; }
+
+  // ---------- Compare ----------
+  COMPARE_EX.forEach(function (ex) {
+    var c = document.createElement("button"); c.className = "chip";
+    c.innerHTML = esc(ex[0]) + "<small>" + esc(ex[1]) + "</small>";
+    c.onclick = function () { $("cq").value = ex[0]; compare(); };
+    $("cex").appendChild(c);
+  });
+  $("cgo").onclick = compare;
+  $("cq").addEventListener("keydown", function (e) { if (e.key === "Enter") compare(); });
+
+  async function compare() {
+    var q = $("cq").value.trim(); if (q.length < 2) return;
+    $("cgo").disabled = true; $("cerr").hidden = true; $("cstatus").hidden = false; $("cols").innerHTML = "";
+    try {
+      var data = await getJSON("/api/compare?k=5&q=" + encodeURIComponent(q));
+      $("cols").innerHTML = data.results.map(function (r) {
+        return '<div class="col"><h3>' + esc(r.retriever) + '</h3><div class="ms">' + Math.round(r.ms) + " ms</div>" +
+          (r.hits.length ? r.hits.map(function (h, i) {
+            var ranks = Object.keys(h.ranks).map(function (k) { return '<span class="rk">' + k[0] + h.ranks[k] + "</span>"; }).join("");
+            return '<div class="hit" data-id="' + esc(h.id) + '"><div class="who"><span>' + (i + 1) + ". " + esc(h.drug) + '</span></div><div class="sec">' +
+              esc(pretty(h.section)) + '</div><div class="txt">' + esc(h.text) + '</div><div class="ranks">' + ranks + "</div></div>";
+          }).join("") : '<p class="muted">No results.</p>') + "</div>";
+      }).join("");
+    } catch (e) { $("cerr").textContent = e.message; $("cerr").hidden = false; }
+    $("cstatus").hidden = true; $("cgo").disabled = false;
+  }
+  $("cols").addEventListener("mouseover", function (e) {
+    var hit = e.target.closest(".hit"); if (!hit) return;
+    document.querySelectorAll(".hit").forEach(function (x) { x.classList.toggle("same", x.dataset.id === hit.dataset.id); });
+  });
+  $("cols").addEventListener("mouseleave", function () { document.querySelectorAll(".hit.same").forEach(function (x) { x.classList.remove("same"); }); });
+
+  // ---------- Evals ----------
+  var EV = null;
+  var STEPS = ["--s100", "--s200", "--s300", "--s400", "--s500", "--s600", "--s700"];
+  function shade(v) {
+    // sequential: 0.4 or below -> lightest, 1.0 -> darkest
+    var t = Math.max(0, Math.min(1, (v - 0.4) / 0.6));
+    var i = Math.round(t * (STEPS.length - 1));
+    return { bg: "var(" + STEPS[i] + ")", fg: i >= 4 ? "#fff" : "var(--ink)" };
+  }
+  async function loadEvals() {
+    loaded.evals = true;
+    try { EV = await getJSON("/api/evals"); renderEvals(); }
+    catch (e) { $("heat").innerHTML = '<tr><td class="error">' + esc(e.message) + "</td></tr>"; }
+  }
+  $("metric").onchange = renderEvals;
+  function renderEvals() {
+    if (!EV) return;
+    var m = $("metric").value, label = $("metric").selectedOptions[0].textContent;
+    var head = "<tr><th>retriever</th>" + CLASSES.map(function (c) { return "<th>" + c + "</th>"; }).join("") + "<th>overall</th></tr>";
+    var rows = EV.configs.map(function (name) {
+      var s = EV.runs[name].summary;
+      var cells = CLASSES.concat(["overall"]).map(function (c) {
+        var v = c === "overall" ? s.overall[m] : s.classes[c][m];
+        var col = shade(v);
+        return '<td style="background:' + col.bg + ";color:" + col.fg + '" data-tip="' + esc(name + " · " + c + " · " + label + " " + v.toFixed(3)) + '">' + v.toFixed(3) + "</td>";
+      }).join("");
+      return '<tr><td class="name">' + esc(name) + "</td>" + cells + "</tr>";
+    }).join("");
+    $("heat").innerHTML = head + rows;
+
+    $("bars-title").textContent = "Overall " + label;
+    $("bars-q").innerHTML = EV.configs.map(function (name) {
+      var v = EV.runs[name].summary.overall[m];
+      return "<span>" + esc(name) + '</span><div class="bar-track"><div class="bar" style="width:' + (v * 100).toFixed(1) + '%" data-tip="' + esc(name + ": " + label + " " + v.toFixed(3)) + '"></div></div><span class="bar-label">' + v.toFixed(3) + "</span>";
+    }).join("");
+    var maxL = Math.max.apply(null, EV.configs.map(function (n) { return EV.runs[n].summary.latency_ms.p50; }));
+    $("bars-l").innerHTML = EV.configs.map(function (name) {
+      var l = EV.runs[name].summary.latency_ms;
+      return "<span>" + esc(name) + '</span><div class="bar-track"><div class="bar" style="width:' + Math.max(0.6, l.p50 / maxL * 100).toFixed(1) + '%" data-tip="' + esc(name + ": p50 " + l.p50 + " ms, p95 " + l.p95 + " ms") + '"></div></div><span class="bar-label">' + Math.round(l.p50) + " ms</span>";
+    }).join("");
+
+    var qs = EV.runs[EV.configs[0]].questions;
+    var byCfg = {};
+    EV.configs.forEach(function (n) { byCfg[n] = {}; EV.runs[n].questions.forEach(function (q) { byCfg[n][q.id] = q; }); });
+    $("gridq").innerHTML = "<tr><th>id</th><th>question</th>" + EV.configs.map(function (n) { return "<th>" + esc(n) + "</th>"; }).join("") + "</tr>" +
+      qs.map(function (q) {
+        return '<tr><td class="muted">' + esc(q.id) + '</td><td class="q">' + esc(q.question) + "</td>" + EV.configs.map(function (n) {
+          var r = byCfg[n][q.id], rank = r.first_relevant_rank;
+          var bg = !rank ? "#fff" : rank === 1 ? "var(--s600)" : rank <= 3 ? "var(--s300)" : "var(--s100)";
+          var fg = rank === 1 ? "#fff" : "var(--ink)";
+          var border = !rank ? "border:1px dashed var(--line);" : "";
+          var t = n + " · " + q.id + ": " + (rank ? "first relevant at rank " + rank : "nothing relevant in top 10") + " · top: " + (r.top[0] || "-");
+          return '<td class="cell" style="' + border + "background:" + bg + ";color:" + fg + '" data-tip="' + esc(t) + '">' + (rank || "–") + "</td>";
+        }).join("") + "</tr>";
+      }).join("");
+  }
+  document.addEventListener("mousemove", function (e) {
+    var t = e.target.closest && e.target.closest("[data-tip]");
+    if (t) showTip(e, esc(t.dataset.tip)); else hideTip();
+  });
+
+  // ---------- Ask ----------
+  ASK_EX.forEach(function (ex) {
+    var c = document.createElement("button"); c.className = "chip"; c.textContent = ex;
+    c.onclick = function () { $("aq").value = ex; ask(); };
+    $("aex").appendChild(c);
+  });
+  $("ago").onclick = ask;
+  $("aq").addEventListener("keydown", function (e) { if (e.key === "Enter") ask(); });
+
+  function md(text) {
+    var html = "", inList = false;
+    esc(text).split(/\n/).forEach(function (raw) {
+      var line = raw.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+        .replace(/\[(\d+(?:\s*,\s*\d+)*)\]/g, function (_, g) {
+          return "<sup>" + g.split(/\s*,\s*/).map(function (n) { return '<a href="#src-' + n + '">[' + n + "]</a>"; }).join("") + "</sup>";
+        });
+      var item = line.match(/^\s*[-*]\s+(.*)/);
+      if (item) { if (!inList) { html += "<ul>"; inList = true; } html += "<li>" + item[1] + "</li>"; return; }
+      if (inList) { html += "</ul>"; inList = false; }
+      var h = line.match(/^#{1,4}\s+(.*)/);
+      if (h) { html += "<p><strong>" + h[1] + "</strong></p>"; return; }
+      if (line.trim()) html += "<p>" + line + "</p>";
+    });
+    return html + (inList ? "</ul>" : "");
+  }
+
+  async function ask() {
+    var q = $("aq").value.trim(); if (q.length < 3) return;
+    $("ago").disabled = true; $("aerr").hidden = true; $("astatus").hidden = false;
+    $("answer").hidden = true; $("sources").innerHTML = ""; $("ameta").textContent = "";
+    try {
+      var r = await getJSON("/ask", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ question: q }) });
+      $("answer").innerHTML = md(r.answer); $("answer").hidden = false;
+      var cited = {}; r.citations.forEach(function (c) { cited[c.n] = true; });
+      $("ameta").textContent = "retrieval " + Math.round(r.retrieval_ms) + " ms · answer " + (r.llm_ms / 1000).toFixed(1) + " s · " +
+        r.citations.length + " valid citation" + (r.citations.length === 1 ? "" : "s") +
+        (r.invalid_citations.length ? " · citations that point at nothing (flagged by the check): " + r.invalid_citations.join(", ") : "");
+      $("sources").innerHTML = r.retrieved.map(function (h, i) {
+        var n = i + 1;
+        return '<div class="src' + (cited[n] ? " cited" : "") + '" id="src-' + n + '"><b>[' + n + "]</b> " + esc(h.drug) + " · " + esc(pretty(h.section)) +
+          (h.url ? ' · <a href="' + esc(h.url) + '" target="_blank" rel="noopener">DailyMed</a>' : "") +
+          '<div class="muted" style="margin-top:4px">' + esc(h.text.slice(0, 320)) + "…</div></div>";
+      }).join("");
+    } catch (e) { $("aerr").textContent = e.message; $("aerr").hidden = false; }
+    $("astatus").hidden = true; $("ago").disabled = false;
+  }
+})();
+</script>
+</body>
+</html>

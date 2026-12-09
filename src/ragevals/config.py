@@ -21,6 +21,13 @@ class Settings(BaseSettings):
     # Optional, for /ask and answer-quality evals.
     gemini_api_key: str | None = None
     gemini_model: str = "gemini-flash-latest"
+    # Public demo limits (per client IP + daily total). Behind a proxy set TRUST_PROXY=true.
+    trust_proxy: bool = False
+    warmup: bool = True
+    ask_per_ip_per_hour: int = 20
+    ask_daily_cap: int = 300
+    search_per_ip_per_min: int = 30
+    search_daily_cap: int = 5000
 
 
 @lru_cache

@@ -1,27 +1,59 @@
-"""HTTP API: /search (any retriever configuration) and /ask (grounded answer with citations)."""
+"""HTTP API and demo UI.
+
+GET  /               demo page (Compare / Evals / Ask)
+GET  /search         one retriever configuration
+GET  /api/compare    every configuration side by side, with per-stage ranks and latency
+GET  /api/evals      the committed benchmark results
+POST /ask            grounded answer with citations checked by code (needs GEMINI_API_KEY)
+"""
 
 from __future__ import annotations
 
+import json
+import threading
+import time
+from contextlib import asynccontextmanager
 from functools import lru_cache
+from pathlib import Path
 from typing import Annotated, Literal
 
-from fastapi import Depends, FastAPI, HTTPException, Query
+from fastapi import Depends, FastAPI, HTTPException, Query, Request
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 from . import corpus
 from .answer import LLM, GeminiLLM, answer
-from .config import settings
+from .config import ROOT, settings
 from .pipeline import CONFIGS, Stack, stack
+from .ratelimit import Limit, RateLimiter, client_ip
 from .retrieve import Hit
 
 RetrieverName = Literal["lexical", "vector", "vector-no-header", "hybrid", "hybrid+rerank"]
 assert set(RetrieverName.__args__) == set(CONFIGS)  # type: ignore[attr-defined]
 
+STATIC = Path(__file__).parent / "static"
+RESULTS = ROOT / "evals" / "results"
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    # Load the ONNX models in the background so the first visitor does not wait for them.
+    if settings().warmup:
+        threading.Thread(
+            target=lambda: _search(get_stack(), "hybrid+rerank", "warm up", 1), daemon=True
+        ).start()
+    yield
+
+
 app = FastAPI(
+    lifespan=lifespan,
     title="hybrid-rag-evals",
     description="Hybrid retrieval over FDA drug labels. Research information, not medical advice.",
     version="0.1.0",
 )
+
+# One connection and CPU-bound models: searches run one at a time.
+_search_lock = threading.Lock()
 
 
 @lru_cache
@@ -34,9 +66,31 @@ def get_urls() -> dict[str, str]:
     return {label.slug: label.url for label in corpus.load(settings().corpus_path)}
 
 
+@lru_cache
 def get_llm() -> LLM | None:
     s = settings()
     return GeminiLLM(s.gemini_api_key, s.gemini_model) if s.gemini_api_key else None
+
+
+@lru_cache
+def limiters() -> dict[str, RateLimiter]:
+    s = settings()
+    return {
+        "ask": RateLimiter(Limit(s.ask_per_ip_per_hour, 3600, s.ask_daily_cap)),
+        "search": RateLimiter(Limit(s.search_per_ip_per_min, 60, s.search_daily_cap)),
+    }
+
+
+def limit(kind: str):
+    def check(request: Request) -> None:
+        ip = client_ip(
+            request.headers, request.client.host if request.client else None, settings().trust_proxy
+        )
+        verdict = limiters()[kind].check(ip)
+        if not verdict.ok:
+            raise HTTPException(429, verdict.reason, headers={"retry-after": str(verdict.retry_after_s)})
+
+    return check
 
 
 class HitOut(BaseModel):
@@ -47,24 +101,6 @@ class HitOut(BaseModel):
     score: float
     ranks: dict[str, int] = Field(description="1-based rank in each stage that returned this chunk")
     url: str | None
-
-
-class SearchOut(BaseModel):
-    retriever: str
-    hits: list[HitOut]
-
-
-class AskIn(BaseModel):
-    question: str = Field(min_length=3, max_length=500)
-    retriever: RetrieverName = "hybrid+rerank"
-    k: int = Field(default=6, ge=1, le=10)
-
-
-class AskOut(BaseModel):
-    answer: str
-    citations: list[dict]
-    invalid_citations: list[int]
-    retrieved: list[HitOut]
 
 
 def _out(h: Hit, urls: dict[str, str]) -> HitOut:
@@ -79,12 +115,50 @@ def _out(h: Hit, urls: dict[str, str]) -> HitOut:
     )
 
 
+def _search(st: Stack, name: str, q: str, k: int) -> tuple[list[Hit], float]:
+    with _search_lock:
+        started = time.perf_counter()
+        hits = st.build(name).search(q, k)
+        return hits, round((time.perf_counter() - started) * 1000, 1)
+
+
+class SearchOut(BaseModel):
+    retriever: str
+    hits: list[HitOut]
+    ms: float
+
+
+class CompareOut(BaseModel):
+    query: str
+    results: list[SearchOut]
+
+
+class AskIn(BaseModel):
+    question: str = Field(min_length=3, max_length=500)
+    retriever: RetrieverName = "hybrid+rerank"
+    k: int = Field(default=6, ge=1, le=10)
+
+
+class AskOut(BaseModel):
+    answer: str
+    citations: list[dict]
+    invalid_citations: list[int]
+    retrieved: list[HitOut]
+    retrieval_ms: float
+    llm_ms: float
+
+
+@app.get("/", include_in_schema=False)
+def page() -> FileResponse:
+    return FileResponse(STATIC / "index.html")
+
+
 @app.get("/health")
 def health() -> dict:
     return {"ok": True}
 
 
-@app.get("/search", response_model=SearchOut)
+@app.get("/search", response_model=SearchOut, dependencies=[Depends(limit("search"))])
 def search(
     st: Annotated[Stack, Depends(get_stack)],
     urls: Annotated[dict[str, str], Depends(get_urls)],
@@ -92,10 +166,40 @@ def search(
     retriever: RetrieverName = "hybrid+rerank",
     k: Annotated[int, Query(ge=1, le=20)] = 5,
 ) -> SearchOut:
-    return SearchOut(retriever=retriever, hits=[_out(h, urls) for h in st.build(retriever).search(q, k)])
+    hits, ms = _search(st, retriever, q, k)
+    return SearchOut(retriever=retriever, hits=[_out(h, urls) for h in hits], ms=ms)
 
 
-@app.post("/ask", response_model=AskOut)
+@app.get("/api/compare", response_model=CompareOut, dependencies=[Depends(limit("search"))])
+def compare(
+    st: Annotated[Stack, Depends(get_stack)],
+    urls: Annotated[dict[str, str], Depends(get_urls)],
+    q: Annotated[str, Query(min_length=2, max_length=500)],
+    k: Annotated[int, Query(ge=1, le=10)] = 5,
+) -> CompareOut:
+    results = []
+    for name in CONFIGS:
+        hits, ms = _search(st, name, q, k)
+        results.append(SearchOut(retriever=name, hits=[_out(h, urls) for h in hits], ms=ms))
+    return CompareOut(query=q, results=results)
+
+
+@lru_cache
+def _eval_results() -> dict:
+    runs = {}
+    for name in CONFIGS:
+        path = RESULTS / f"{name}.json"
+        if path.exists():
+            runs[name] = json.loads(path.read_text(encoding="utf-8"))
+    return {"configs": [c for c in CONFIGS if c in runs], "runs": runs}
+
+
+@app.get("/api/evals")
+def evals() -> dict:
+    return _eval_results()
+
+
+@app.post("/ask", response_model=AskOut, dependencies=[Depends(limit("ask"))])
 def ask(
     body: AskIn,
     st: Annotated[Stack, Depends(get_stack)],
@@ -106,11 +210,17 @@ def ask(
         raise HTTPException(
             503, "No LLM configured: set GEMINI_API_KEY to enable /ask. /search works without it."
         )
-    hits = st.build(body.retriever).search(body.question, body.k)
-    result = answer(body.question, hits, llm, urls)
+    hits, retrieval_ms = _search(st, body.retriever, body.question, body.k)
+    started = time.perf_counter()
+    try:
+        result = answer(body.question, hits, llm, urls)
+    except RuntimeError as err:
+        raise HTTPException(502, f"The language model is unavailable right now ({err}).") from err
     return AskOut(
         answer=result.text,
         citations=result.citations,
         invalid_citations=result.invalid_citations,
         retrieved=[_out(h, urls) for h in hits],
+        retrieval_ms=retrieval_ms,
+        llm_ms=round((time.perf_counter() - started) * 1000, 1),
     )

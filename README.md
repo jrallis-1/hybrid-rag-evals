@@ -6,6 +6,12 @@ Retrieval over FDA prescribing information (44 drug labels, 1,694 chunks) in Pos
 
 Everything runs locally with no API keys: ONNX embeddings and reranker via [fastembed](https://github.com/qdrant/fastembed), Postgres 16/17 + [pgvector](https://github.com/pgvector/pgvector). An LLM is optional and only used by `POST /ask`.
 
+**Live demo: https://rag.pandorapc.gr**
+
+- **Compare retrievers:** one query, all five configurations side by side. Hover a result to see where the same chunk ranks in the others, with each stage's rank (vector / lexical / rerank).
+- **Evals:** the benchmark per class and metric, latency, and every question's first-relevant rank in every configuration.
+- **Ask:** Gemini answers from the top 6 excerpts. Code checks every citation and attaches the DailyMed links.
+
 > Research information from drug labels, not medical advice.
 
 ## Results
@@ -100,7 +106,8 @@ src/ragevals/
   models.py     embedder / reranker protocols    db.py        schema, COPY ingest, indexes
   retrieve.py   vector, lexical, RRF, rerank     golden.py    golden set + rule-based relevance
   metrics.py    hit, MRR, nDCG, entity recall    harness.py   run, per-class summary, gate, report
-  answer.py     grounded answers + citation check  api.py     FastAPI /search /ask
+  answer.py     grounded answers + citation check  api.py     FastAPI: UI, /search, /api/compare, /api/evals, /ask
+  ratelimit.py  per-IP window + daily cap         static/      the demo page (plain HTML/JS)
   pipeline.py   wiring                           cli.py       snapshot | ingest | validate | eval | gate | serve
 ```
 
@@ -123,6 +130,10 @@ curl -X POST http://127.0.0.1:8000/ask -H 'content-type: application/json' \
      -d '{"question": "Which antibiotics have a boxed warning about tendon rupture?"}'   # needs GEMINI_API_KEY
 ```
 
+The demo page is served at `/`. `GET /api/compare?q=` runs every configuration at once; `GET /api/evals` returns the committed benchmark.
+
+**Public-demo limits:** `/ask` allows 20 questions per IP per hour and 300 per day in total (the LLM bill); `/search` and `/api/compare` allow 30 per IP per minute (reranking is CPU-heavy). Behind a proxy, set `TRUST_PROXY=true` and the visitor IP comes from `cf-connecting-ip` / `x-real-ip`. Models warm up in the background at startup, so the first visitor does not pay the load time.
+
 Every `/search` hit reports its rank in each stage (`{"vector": 3, "lexical": 1, "rerank": 1}`), so you can see why a chunk made it to the top.
 
 Or run everything in containers: `docker compose up -d db && docker compose run --rm api ragevals ingest && docker compose up api`.
@@ -130,7 +141,7 @@ Or run everything in containers: `docker compose up -d db && docker compose run 
 ## Tests
 
 ```bash
-uv run pytest            # 27 tests; DB tests run when TEST_DATABASE_URL is set
+uv run pytest            # 28 tests; DB tests run when TEST_DATABASE_URL is set
 uv run ruff check . && uv run ruff format --check . && uv run mypy
 ```
 
