@@ -41,7 +41,8 @@ class FastEmbedder:
         return len(self.embed_query("dimension probe"))
 
     def embed_documents(self, texts: Sequence[str]) -> list[np.ndarray]:
-        return list(self._model.embed(list(texts), batch_size=64))
+        # small batches keep peak memory low on modest hosts; throughput barely changes on CPU
+        return list(self._model.embed(list(texts), batch_size=16))
 
     def embed_query(self, text: str) -> np.ndarray:
         # bge models expect a retrieval instruction on the query side

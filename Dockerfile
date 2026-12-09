@@ -1,6 +1,7 @@
 FROM python:3.13-slim AS base
-COPY --from=ghcr.io/astral-sh/uv:0.13 /uv /usr/local/bin/uv
-ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy PYTHONUNBUFFERED=1
+# uv from PyPI (not ghcr.io): some hosts cannot pull from GitHub's registry
+RUN pip install --no-cache-dir uv==0.13.13
+ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy PYTHONUNBUFFERED=1 UV_HTTP_TIMEOUT=900
 WORKDIR /app
 
 # dependencies first, for layer caching
