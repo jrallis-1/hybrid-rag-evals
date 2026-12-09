@@ -230,3 +230,23 @@ def test_event_log_is_a_noop_without_a_url_and_reads_proxy_headers():
         "referrer": "https://linkedin.com/",
         "user_agent": None,
     }
+
+
+def test_event_log_rejects_junk_headers_and_bounds_volume():
+    from ragevals.events import EventLog, bound_detail, request_meta
+
+    meta = request_meta({"x-real-ip": "1.2.3.4; whois", "cf-ipcountry": "<b>"})
+    assert meta["ip"] is None and meta["country"] is None
+    assert request_meta({"cf-ipcountry": "gb"}, "2001:db8::1")["ip"] == "2001:db8::1"
+    assert len(bound_detail({"args": "a" * 900_000}) or "") < 2100
+
+    t = [100.0]
+    log = EventLog("postgresql://unused", "rag", clock=lambda: t[0])
+    log._thread = type("Alive", (), {"is_alive": lambda self: True})()  # type: ignore[assignment]
+    for _ in range(5):
+        log.record("page", ip="203.0.113.7")
+    assert log._q.qsize() == 1
+    t[0] += 1
+    for i in range(50):
+        log.record("search", question=f"q{i}")
+    assert log._q.qsize() == 1 + 20

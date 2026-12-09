@@ -187,6 +187,11 @@ class AskOut(BaseModel):
     llm_ms: float
 
 
+def _meta(request: Request) -> dict[str, str | None]:
+    peer = request.client.host if request.client else None
+    return request_meta(request.headers, client_ip(request.headers, peer, settings().trust_proxy))
+
+
 @lru_cache
 def get_events() -> EventLog:
     return EventLog(settings().analytics_database_url, "rag")
@@ -195,7 +200,7 @@ def get_events() -> EventLog:
 @app.api_route("/", methods=["GET", "HEAD"], include_in_schema=False)
 def page(request: Request) -> FileResponse:
     if request.method == "GET":
-        get_events().record("page", **request_meta(request.headers))
+        get_events().record("page", **_meta(request))
     return FileResponse(STATIC / "index.html")
 
 
@@ -220,7 +225,7 @@ def search(
         detail={"retriever": retriever, "top": [h.id for h in hits[:3]]},
         ms=int(ms),
         ok=True,
-        **request_meta(request.headers),
+        **_meta(request),
     )
     return SearchOut(retriever=retriever, hits=[_out(h, urls) for h in hits], ms=ms)
 
@@ -245,7 +250,7 @@ def compare(
         detail={r.retriever: [h.id for h in r.hits[:1]] for r in results},
         ms=int(sum(r.ms for r in results)),
         ok=True,
-        **request_meta(request.headers),
+        **_meta(request),
     )
     return CompareOut(query=q, results=results)
 
@@ -282,6 +287,13 @@ def ask(
     try:
         result = answer(body.question, hits, llm, urls)
     except RuntimeError as err:
+        get_events().record(
+            "ask",
+            question=body.question,
+            detail={"retriever": body.retriever, "error": str(err)[:200]},
+            ok=False,
+            **_meta(request),
+        )
         raise HTTPException(502, f"The language model is unavailable right now ({err}).") from err
     llm_ms = round((time.perf_counter() - started) * 1000, 1)
     get_events().record(
@@ -296,7 +308,7 @@ def ask(
         },
         ms=int(retrieval_ms + llm_ms),
         ok=not result.uncited,
-        **request_meta(request.headers),
+        **_meta(request),
     )
     return AskOut(
         answer=result.text,
