@@ -1,0 +1,1316 @@
+{
+ "retriever": "hybrid",
+ "summary": {
+  "overall": {
+   "hit@1": 0.7667,
+   "hit@5": 0.9667,
+   "mrr@10": 0.8524,
+   "ndcg@10": 0.7377,
+   "recall@10": 0.975
+  },
+  "classes": {
+   "lookup": {
+    "hit@1": 0.75,
+    "hit@5": 1.0,
+    "mrr@10": 0.875,
+    "ndcg@10": 0.8811,
+    "recall@10": 1.0
+   },
+   "paraphrase": {
+    "hit@1": 0.6667,
+    "hit@5": 1.0,
+    "mrr@10": 0.8194,
+    "ndcg@10": 0.6367,
+    "recall@10": 1.0
+   },
+   "keyword": {
+    "hit@1": 0.8333,
+    "hit@5": 0.9167,
+    "mrr@10": 0.8611,
+    "ndcg@10": 0.76,
+    "recall@10": 0.9167
+   },
+   "reverse": {
+    "hit@1": 0.6667,
+    "hit@5": 0.9167,
+    "mrr@10": 0.7688,
+    "ndcg@10": 0.5926,
+    "recall@10": 0.9583
+   },
+   "comparison": {
+    "hit@1": 0.9167,
+    "hit@5": 1.0,
+    "mrr@10": 0.9375,
+    "ndcg@10": 0.8181,
+    "recall@10": 1.0
+   }
+  },
+  "latency_ms": {
+   "p50": 27.2,
+   "p95": 61.8
+  },
+  "n": 60
+ },
+ "questions": [
+  {
+   "id": "L01",
+   "cls": "lookup",
+   "question": "What is the boxed warning for warfarin?",
+   "top": [
+    "allopurinol:boxed_warning:0",
+    "warfarin:boxed_warning:0",
+    "warfarin:adverse_reactions:0",
+    "warfarin:warnings_and_cautions:5",
+    "metoprolol:boxed_warning:1"
+   ],
+   "first_relevant_rank": 2,
+   "scores": {
+    "hit@1": 0.0,
+    "hit@5": 1.0,
+    "mrr@10": 0.5,
+    "ndcg@10": 0.6309297535714575,
+    "recall@10": 1.0
+   },
+   "latency_ms": 27.797600000667444
+  },
+  {
+   "id": "L02",
+   "cls": "lookup",
+   "question": "What are the contraindications of lisinopril?",
+   "top": [
+    "lisinopril:contraindications:0",
+    "lisinopril:warnings_and_cautions:6",
+    "lisinopril:warnings_and_cautions:4",
+    "lisinopril:warnings_and_cautions:1",
+    "lisinopril:drug_interactions:0"
+   ],
+   "first_relevant_rank": 1,
+   "scores": {
+    "hit@1": 1.0,
+    "hit@5": 1.0,
+    "mrr@10": 1.0,
+    "ndcg@10": 1.0,
+    "recall@10": 1.0
+   },
+   "latency_ms": 19.47519999976066
+  },
+  {
+   "id": "L03",
+   "cls": "lookup",
+   "question": "What adverse reactions are reported with gabapentin?",
+   "top": [
+    "gabapentin:adverse_reactions:6",
+    "gabapentin:adverse_reactions:1",
+    "gabapentin:adverse_reactions:0",
+    "gabapentin:adverse_reactions:2",
+    "gabapentin:adverse_reactions:4"
+   ],
+   "first_relevant_rank": 1,
+   "scores": {
+    "hit@1": 1.0,
+    "hit@5": 1.0,
+    "mrr@10": 1.0,
+    "ndcg@10": 1.0,
+    "recall@10": 1.0
+   },
+   "latency_ms": 29.555699999946228
+  },
+  {
+   "id": "L04",
+   "cls": "lookup",
+   "question": "What is the mechanism of action of sitagliptin?",
+   "top": [
+    "sitagliptin:mechanism_of_action:1",
+    "sitagliptin:mechanism_of_action:0",
+    "metoprolol:mechanism_of_action:0",
+    "simvastatin:mechanism_of_action:0",
+    "clopidogrel:mechanism_of_action:0"
+   ],
+   "first_relevant_rank": 1,
+   "scores": {
+    "hit@1": 1.0,
+    "hit@5": 1.0,
+    "mrr@10": 1.0,
+    "ndcg@10": 1.0,
+    "recall@10": 1.0
+   },
+   "latency_ms": 16.6084000002229
+  },
+  {
+   "id": "L05",
+   "cls": "lookup",
+   "question": "What infections is amoxicillin indicated for?",
+   "top": [
+    "amoxicillin:indications_and_usage:0",
+    "amoxicillin:indications_and_usage:3",
+    "amoxicillin:indications_and_usage:2",
+    "amoxicillin:contraindications:0",
+    "amoxicillin:indications_and_usage:1"
+   ],
+   "first_relevant_rank": 1,
+   "scores": {
+    "hit@1": 1.0,
+    "hit@5": 1.0,
+    "mrr@10": 1.0,
+    "ndcg@10": 0.9828920819566879,
+    "recall@10": 1.0
+   },
+   "latency_ms": 21.102100000462087
+  },
+  {
+   "id": "L06",
+   "cls": "lookup",
+   "question": "What happens in a lithium overdose?",
+   "top": [
+    "lithium:warnings_and_cautions:0",
+    "lithium:overdosage:0",
+    "lithium:warnings_and_cautions:3",
+    "lithium:overdosage:1",
+    "lithium:warnings_and_cautions:2"
+   ],
+   "first_relevant_rank": 2,
+   "scores": {
+    "hit@1": 0.0,
+    "hit@5": 1.0,
+    "mrr@10": 0.5,
+    "ndcg@10": 0.49818925746641285,
+    "recall@10": 1.0
+   },
+   "latency_ms": 17.690799999400042
+  },
+  {
+   "id": "L07",
+   "cls": "lookup",
+   "question": "What drug interactions are listed for clopidogrel?",
+   "top": [
+    "clopidogrel:drug_interactions:0",
+    "clopidogrel:drug_interactions:1",
+    "clopidogrel:drug_interactions:3",
+    "clopidogrel:drug_interactions:2",
+    "clopidogrel:warnings_and_cautions:1"
+   ],
+   "first_relevant_rank": 1,
+   "scores": {
+    "hit@1": 1.0,
+    "hit@5": 1.0,
+    "mrr@10": 1.0,
+    "ndcg@10": 1.0,
+    "recall@10": 1.0
+   },
+   "latency_ms": 27.832099999614
+  },
+  {
+   "id": "L08",
+   "cls": "lookup",
+   "question": "How should levothyroxine be dosed and administered?",
+   "top": [
+    "levothyroxine:dosage_and_administration:0",
+    "levothyroxine:dosage_and_administration:1",
+    "levothyroxine:dosage_and_administration:2",
+    "levothyroxine:dosage_and_administration:3",
+    "levothyroxine:dosage_and_administration:7"
+   ],
+   "first_relevant_rank": 1,
+   "scores": {
+    "hit@1": 1.0,
+    "hit@5": 1.0,
+    "mrr@10": 1.0,
+    "ndcg@10": 0.7671708088082309,
+    "recall@10": 1.0
+   },
+   "latency_ms": 26.725099999566737
+  },
+  {
+   "id": "L09",
+   "cls": "lookup",
+   "question": "What are the contraindications for Viagra?",
+   "top": [
+    "sildenafil:contraindications:1",
+    "sildenafil:contraindications:0",
+    "sildenafil:drug_interactions:0",
+    "hydrochlorothiazide:contraindications:0",
+    "furosemide:contraindications:0"
+   ],
+   "first_relevant_rank": 1,
+   "scores": {
+    "hit@1": 1.0,
+    "hit@5": 1.0,
+    "mrr@10": 1.0,
+    "ndcg@10": 1.0,
+    "recall@10": 1.0
+   },
+   "latency_ms": 17.024799999489915
+  },
+  {
+   "id": "L10",
+   "cls": "lookup",
+   "question": "What boxed warning does fluoxetine carry?",
+   "top": [
+    "fluoxetine:boxed_warning:1",
+    "fluoxetine:boxed_warning:0",
+    "fluoxetine:warnings_and_cautions:8",
+    "fluoxetine:adverse_reactions:0",
+    "fluoxetine:warnings_and_cautions:2"
+   ],
+   "first_relevant_rank": 1,
+   "scores": {
+    "hit@1": 1.0,
+    "hit@5": 1.0,
+    "mrr@10": 1.0,
+    "ndcg@10": 1.0,
+    "recall@10": 1.0
+   },
+   "latency_ms": 27.186600000277394
+  },
+  {
+   "id": "L11",
+   "cls": "lookup",
+   "question": "What is the boxed warning on montelukast?",
+   "top": [
+    "allopurinol:boxed_warning:0",
+    "montelukast:boxed_warning:1",
+    "montelukast:boxed_warning:0",
+    "montelukast:warnings_and_cautions:5",
+    "montelukast:warnings_and_cautions:0"
+   ],
+   "first_relevant_rank": 2,
+   "scores": {
+    "hit@1": 0.0,
+    "hit@5": 1.0,
+    "mrr@10": 0.5,
+    "ndcg@10": 0.6934264036172708,
+    "recall@10": 1.0
+   },
+   "latency_ms": 25.84889999980078
+  },
+  {
+   "id": "L12",
+   "cls": "lookup",
+   "question": "What is Jardiance indicated for?",
+   "top": [
+    "empagliflozin:indications_and_usage:3",
+    "empagliflozin:indications_and_usage:0",
+    "empagliflozin:indications_and_usage:1",
+    "empagliflozin:indications_and_usage:2",
+    "empagliflozin:adverse_reactions:1"
+   ],
+   "first_relevant_rank": 1,
+   "scores": {
+    "hit@1": 1.0,
+    "hit@5": 1.0,
+    "mrr@10": 1.0,
+    "ndcg@10": 1.0,
+    "recall@10": 1.0
+   },
+   "latency_ms": 17.985700000281213
+  },
+  {
+   "id": "P01",
+   "cls": "paraphrase",
+   "question": "Is it safe to take ibuprofen late in pregnancy?",
+   "top": [
+    "ibuprofen:use_in_specific_populations:1",
+    "ibuprofen:use_in_specific_populations:2",
+    "ibuprofen:use_in_specific_populations:0",
+    "ibuprofen:use_in_specific_populations:3",
+    "ibuprofen:use_in_specific_populations:5"
+   ],
+   "first_relevant_rank": 1,
+   "scores": {
+    "hit@1": 1.0,
+    "hit@5": 1.0,
+    "mrr@10": 1.0,
+    "ndcg@10": 0.9838048780283076,
+    "recall@10": 1.0
+   },
+   "latency_ms": 29.68590000000404
+  },
+  {
+   "id": "P02",
+   "cls": "paraphrase",
+   "question": "Can someone with poor kidney function take metformin?",
+   "top": [
+    "metformin:use_in_specific_populations:6",
+    "metformin:overdosage:0",
+    "metformin:use_in_specific_populations:5",
+    "metformin:warnings_and_cautions:2",
+    "metformin:warnings_and_cautions:5"
+   ],
+   "first_relevant_rank": 1,
+   "scores": {
+    "hit@1": 1.0,
+    "hit@5": 1.0,
+    "mrr@10": 1.0,
+    "ndcg@10": 0.7917063341896681,
+    "recall@10": 1.0
+   },
+   "latency_ms": 37.741799999821524
+  },
+  {
+   "id": "P03",
+   "cls": "paraphrase",
+   "question": "Why should people on atorvastatin report unexplained muscle pain?",
+   "top": [
+    "atorvastatin:warnings_and_cautions:0",
+    "atorvastatin:warnings_and_cautions:3",
+    "atorvastatin:warnings_and_cautions:4",
+    "atorvastatin:adverse_reactions:8",
+    "atorvastatin:warnings_and_cautions:1"
+   ],
+   "first_relevant_rank": 1,
+   "scores": {
+    "hit@1": 1.0,
+    "hit@5": 1.0,
+    "mrr@10": 1.0,
+    "ndcg@10": 0.7859162856301583,
+    "recall@10": 1.0
+   },
+   "latency_ms": 44.193900000209396
+  },
+  {
+   "id": "P04",
+   "cls": "paraphrase",
+   "question": "Will amlodipine make my ankles swell?",
+   "top": [
+    "amlodipine:adverse_reactions:5",
+    "amlodipine:drug_interactions:0",
+    "amlodipine:mechanism_of_action:0",
+    "amlodipine:drug_interactions:1",
+    "amlodipine:contraindications:0"
+   ],
+   "first_relevant_rank": 2,
+   "scores": {
+    "hit@1": 0.0,
+    "hit@5": 1.0,
+    "mrr@10": 0.5,
+    "ndcg@10": 0.2987100207034456,
+    "recall@10": 1.0
+   },
+   "latency_ms": 18.0356999999276
+  },
+  {
+   "id": "P05",
+   "cls": "paraphrase",
+   "question": "Can I drink grapefruit juice while taking simvastatin?",
+   "top": [
+    "simvastatin:drug_interactions:5",
+    "simvastatin:drug_interactions:0",
+    "simvastatin:drug_interactions:2",
+    "simvastatin:warnings_and_cautions:3",
+    "simvastatin:warnings_and_cautions:4"
+   ],
+   "first_relevant_rank": 1,
+   "scores": {
+    "hit@1": 1.0,
+    "hit@5": 1.0,
+    "mrr@10": 1.0,
+    "ndcg@10": 0.9558295932317544,
+    "recall@10": 1.0
+   },
+   "latency_ms": 25.555299999723502
+  },
+  {
+   "id": "P06",
+   "cls": "paraphrase",
+   "question": "Is it dangerous to stop oxycodone all at once?",
+   "top": [
+    "oxycodone:boxed_warning:0",
+    "oxycodone:drug_interactions:6",
+    "oxycodone:warnings_and_cautions:1",
+    "oxycodone:boxed_warning:2",
+    "oxycodone:boxed_warning:4"
+   ],
+   "first_relevant_rank": 2,
+   "scores": {
+    "hit@1": 0.0,
+    "hit@5": 1.0,
+    "mrr@10": 0.5,
+    "ndcg@10": 0.5114531979843772,
+    "recall@10": 1.0
+   },
+   "latency_ms": 17.97439999972994
+  },
+  {
+   "id": "P07",
+   "cls": "paraphrase",
+   "question": "Can isotretinoin harm an unborn baby?",
+   "top": [
+    "isotretinoin:use_in_specific_populations:0",
+    "isotretinoin:use_in_specific_populations:2",
+    "isotretinoin:contraindications:0",
+    "isotretinoin:warnings_and_cautions:1",
+    "isotretinoin:boxed_warning:1"
+   ],
+   "first_relevant_rank": 1,
+   "scores": {
+    "hit@1": 1.0,
+    "hit@5": 1.0,
+    "mrr@10": 1.0,
+    "ndcg@10": 0.4995958068998837,
+    "recall@10": 1.0
+   },
+   "latency_ms": 18.84040000004461
+  },
+  {
+   "id": "P08",
+   "cls": "paraphrase",
+   "question": "My child started montelukast and now has bad dreams. Could it be the medicine?",
+   "top": [
+    "montelukast:warnings_and_cautions:1",
+    "montelukast:boxed_warning:1",
+    "montelukast:boxed_warning:0",
+    "montelukast:adverse_reactions:3",
+    "montelukast:adverse_reactions:7"
+   ],
+   "first_relevant_rank": 1,
+   "scores": {
+    "hit@1": 1.0,
+    "hit@5": 1.0,
+    "mrr@10": 1.0,
+    "ndcg@10": 0.6131471927654584,
+    "recall@10": 1.0
+   },
+   "latency_ms": 33.27050000007148
+  },
+  {
+   "id": "P09",
+   "cls": "paraphrase",
+   "question": "Why does my doctor keep checking my blood when I take lithium?",
+   "top": [
+    "lithium:drug_interactions:0",
+    "lithium:warnings_and_cautions:0",
+    "lithium:dosage_and_administration:4",
+    "lithium:warnings_and_cautions:3",
+    "lithium:warnings_and_cautions:1"
+   ],
+   "first_relevant_rank": 1,
+   "scores": {
+    "hit@1": 1.0,
+    "hit@5": 1.0,
+    "mrr@10": 1.0,
+    "ndcg@10": 0.6117748521784964,
+    "recall@10": 1.0
+   },
+   "latency_ms": 37.63309999976627
+  },
+  {
+   "id": "P10",
+   "cls": "paraphrase",
+   "question": "Can azithromycin cause heart rhythm problems?",
+   "top": [
+    "azithromycin:drug_interactions:0",
+    "azithromycin:warnings_and_cautions:4",
+    "azithromycin:warnings_and_cautions:3",
+    "azithromycin:warnings_and_cautions:1",
+    "azithromycin:use_in_specific_populations:6"
+   ],
+   "first_relevant_rank": 2,
+   "scores": {
+    "hit@1": 0.0,
+    "hit@5": 1.0,
+    "mrr@10": 0.5,
+    "ndcg@10": 0.5092451676529404,
+    "recall@10": 1.0
+   },
+   "latency_ms": 26.832399999875634
+  },
+  {
+   "id": "P11",
+   "cls": "paraphrase",
+   "question": "Is it a problem to take omeprazole for many years?",
+   "top": [
+    "omeprazole:dosage_and_administration:6",
+    "omeprazole:adverse_reactions:2",
+    "omeprazole:indications_and_usage:3",
+    "omeprazole:warnings_and_cautions:1",
+    "omeprazole:dosage_and_administration:2"
+   ],
+   "first_relevant_rank": 3,
+   "scores": {
+    "hit@1": 0.0,
+    "hit@5": 1.0,
+    "mrr@10": 0.3333333333333333,
+    "ndcg@10": 0.2684550357175426,
+    "recall@10": 1.0
+   },
+   "latency_ms": 37.740499999927124
+  },
+  {
+   "id": "P12",
+   "cls": "paraphrase",
+   "question": "Can levofloxacin damage my tendons?",
+   "top": [
+    "levofloxacin:warnings_and_cautions:2",
+    "levofloxacin:warnings_and_cautions:3",
+    "levofloxacin:warnings_and_cautions:1",
+    "levofloxacin:boxed_warning:0",
+    "levofloxacin:boxed_warning:1"
+   ],
+   "first_relevant_rank": 1,
+   "scores": {
+    "hit@1": 1.0,
+    "hit@5": 1.0,
+    "mrr@10": 1.0,
+    "ndcg@10": 0.8104616303452686,
+    "recall@10": 1.0
+   },
+   "latency_ms": 16.440300000795105
+  },
+  {
+   "id": "K01",
+   "cls": "keyword",
+   "question": "HLA-B*1502 screening before carbamazepine",
+   "top": [
+    "carbamazepine:boxed_warning:0",
+    "carbamazepine:warnings_and_cautions:2",
+    "carbamazepine:warnings_and_cautions:5",
+    "carbamazepine:warnings_and_cautions:1",
+    "carbamazepine:warnings_and_cautions:4"
+   ],
+   "first_relevant_rank": 1,
+   "scores": {
+    "hit@1": 1.0,
+    "hit@5": 1.0,
+    "mrr@10": 1.0,
+    "ndcg@10": 1.0,
+    "recall@10": 1.0
+   },
+   "latency_ms": 20.751000000018394
+  },
+  {
+   "id": "K02",
+   "cls": "keyword",
+   "question": "CYP2C19 poor metabolizers and clopidogrel effectiveness",
+   "top": [
+    "clopidogrel:boxed_warning:0",
+    "clopidogrel:boxed_warning:1",
+    "clopidogrel:drug_interactions:0",
+    "clopidogrel:warnings_and_cautions:0",
+    "clopidogrel:drug_interactions:1"
+   ],
+   "first_relevant_rank": 1,
+   "scores": {
+    "hit@1": 1.0,
+    "hit@5": 1.0,
+    "mrr@10": 1.0,
+    "ndcg@10": 1.0,
+    "recall@10": 1.0
+   },
+   "latency_ms": 41.22470000038447
+  },
+  {
+   "id": "K03",
+   "cls": "keyword",
+   "question": "iPLEDGE program requirements",
+   "top": [
+    "isotretinoin:warnings_and_cautions:3",
+    "isotretinoin:warnings_and_cautions:2",
+    "isotretinoin:warnings_and_cautions:4",
+    "isotretinoin:use_in_specific_populations:0",
+    "isotretinoin:use_in_specific_populations:2"
+   ],
+   "first_relevant_rank": 1,
+   "scores": {
+    "hit@1": 1.0,
+    "hit@5": 1.0,
+    "mrr@10": 1.0,
+    "ndcg@10": 0.8475028682434304,
+    "recall@10": 1.0
+   },
+   "latency_ms": 19.99139999952604
+  },
+  {
+   "id": "K04",
+   "cls": "keyword",
+   "question": "serotonin syndrome risk with tramadol",
+   "top": [
+    "tramadol:boxed_warning:0",
+    "tramadol:boxed_warning:3",
+    "tramadol:warnings_and_cautions:0",
+    "tramadol:drug_interactions:2",
+    "tramadol:drug_interactions:1"
+   ],
+   "first_relevant_rank": 3,
+   "scores": {
+    "hit@1": 0.0,
+    "hit@5": 1.0,
+    "mrr@10": 0.3333333333333333,
+    "ndcg@10": 0.4982506457922279,
+    "recall@10": 1.0
+   },
+   "latency_ms": 28.740100000504754
+  },
+  {
+   "id": "K05",
+   "cls": "keyword",
+   "question": "INR monitoring on warfarin",
+   "top": [
+    "warfarin:warnings_and_cautions:1",
+    "warfarin:use_in_specific_populations:6",
+    "warfarin:dosage_and_administration:0",
+    "warfarin:boxed_warning:0",
+    "warfarin:drug_interactions:4"
+   ],
+   "first_relevant_rank": 1,
+   "scores": {
+    "hit@1": 1.0,
+    "hit@5": 1.0,
+    "mrr@10": 1.0,
+    "ndcg@10": 1.0,
+    "recall@10": 1.0
+   },
+   "latency_ms": 20.683800000369956
+  },
+  {
+   "id": "K06",
+   "cls": "keyword",
+   "question": "metformin with eGFR below 30 mL/min/1.73 m2",
+   "top": [
+    "metformin:warnings_and_cautions:3",
+    "metformin:contraindications:0",
+    "metformin:dosage_and_administration:5",
+    "metformin:warnings_and_cautions:2",
+    "metformin:dosage_and_administration:1"
+   ],
+   "first_relevant_rank": 1,
+   "scores": {
+    "hit@1": 1.0,
+    "hit@5": 1.0,
+    "mrr@10": 1.0,
+    "ndcg@10": 0.9258513847149256,
+    "recall@10": 1.0
+   },
+   "latency_ms": 22.88380000027246
+  },
+  {
+   "id": "K07",
+   "cls": "keyword",
+   "question": "angioedema with lisinopril",
+   "top": [
+    "lisinopril:contraindications:0",
+    "lisinopril:warnings_and_cautions:1",
+    "lisinopril:use_in_specific_populations:5",
+    "lisinopril:warnings_and_cautions:2",
+    "lisinopril:drug_interactions:0"
+   ],
+   "first_relevant_rank": 1,
+   "scores": {
+    "hit@1": 1.0,
+    "hit@5": 1.0,
+    "mrr@10": 1.0,
+    "ndcg@10": 0.9441592263400607,
+    "recall@10": 1.0
+   },
+   "latency_ms": 15.685999999732303
+  },
+  {
+   "id": "K08",
+   "cls": "keyword",
+   "question": "DRESS multiorgan hypersensitivity with lamotrigine",
+   "top": [
+    "lamotrigine:warnings_and_cautions:7",
+    "lamotrigine:contraindications:0",
+    "lamotrigine:warnings_and_cautions:6",
+    "lamotrigine:warnings_and_cautions:0",
+    "lamotrigine:drug_interactions:1"
+   ],
+   "first_relevant_rank": 1,
+   "scores": {
+    "hit@1": 1.0,
+    "hit@5": 1.0,
+    "mrr@10": 1.0,
+    "ndcg@10": 0.6850948573248621,
+    "recall@10": 1.0
+   },
+   "latency_ms": 19.401399999878777
+  },
+  {
+   "id": "K09",
+   "cls": "keyword",
+   "question": "valproate in patients with urea cycle disorders",
+   "top": [
+    "valproate:drug_interactions:4",
+    "valproate:drug_interactions:6",
+    "valproate:drug_interactions:5",
+    "valproate:drug_interactions:3",
+    "valproate:drug_interactions:1"
+   ],
+   "first_relevant_rank": null,
+   "scores": {
+    "hit@1": 0.0,
+    "hit@5": 0.0,
+    "mrr@10": 0.0,
+    "ndcg@10": 0.0,
+    "recall@10": 0.0
+   },
+   "latency_ms": 58.61879999974917
+  },
+  {
+   "id": "K10",
+   "cls": "keyword",
+   "question": "semaglutide and MEN 2",
+   "top": [
+    "semaglutide:contraindications:0",
+    "semaglutide:mechanism_of_action:0",
+    "semaglutide:adverse_reactions:3",
+    "semaglutide:adverse_reactions:2",
+    "semaglutide:indications_and_usage:0"
+   ],
+   "first_relevant_rank": 1,
+   "scores": {
+    "hit@1": 1.0,
+    "hit@5": 1.0,
+    "mrr@10": 1.0,
+    "ndcg@10": 0.5078961547485289,
+    "recall@10": 1.0
+   },
+   "latency_ms": 20.294400000238966
+  },
+  {
+   "id": "K11",
+   "cls": "keyword",
+   "question": "ketoacidosis with empagliflozin",
+   "top": [
+    "empagliflozin:warnings_and_cautions:2",
+    "empagliflozin:warnings_and_cautions:0",
+    "empagliflozin:warnings_and_cautions:3",
+    "empagliflozin:warnings_and_cautions:4",
+    "empagliflozin:use_in_specific_populations:2"
+   ],
+   "first_relevant_rank": 1,
+   "scores": {
+    "hit@1": 1.0,
+    "hit@5": 1.0,
+    "mrr@10": 1.0,
+    "ndcg@10": 0.7935840677649109,
+    "recall@10": 1.0
+   },
+   "latency_ms": 17.136800000116637
+  },
+  {
+   "id": "K12",
+   "cls": "keyword",
+   "question": "sildenafil and NAION",
+   "top": [
+    "sildenafil:warnings_and_cautions:4",
+    "sildenafil:warnings_and_cautions:0",
+    "sildenafil:mechanism_of_action:0",
+    "sildenafil:drug_interactions:3",
+    "sildenafil:warnings_and_cautions:5"
+   ],
+   "first_relevant_rank": 1,
+   "scores": {
+    "hit@1": 1.0,
+    "hit@5": 1.0,
+    "mrr@10": 1.0,
+    "ndcg@10": 0.9178287402913374,
+    "recall@10": 1.0
+   },
+   "latency_ms": 16.099999999823922
+  },
+  {
+   "id": "R01",
+   "cls": "reverse",
+   "question": "Which diabetes medicine has a boxed warning about lactic acidosis?",
+   "top": [
+    "metformin:boxed_warning:1",
+    "metformin:boxed_warning:0",
+    "allopurinol:boxed_warning:0",
+    "metformin:boxed_warning:2",
+    "metoprolol:boxed_warning:1"
+   ],
+   "first_relevant_rank": 1,
+   "scores": {
+    "hit@1": 1.0,
+    "hit@5": 1.0,
+    "mrr@10": 1.0,
+    "ndcg@10": 0.9674679834891693,
+    "recall@10": 1.0
+   },
+   "latency_ms": 48.6442999999781
+  },
+  {
+   "id": "R02",
+   "cls": "reverse",
+   "question": "Which medicine's boxed warning is about thyroid C-cell tumors?",
+   "top": [
+    "semaglutide:boxed_warning:1",
+    "semaglutide:boxed_warning:0",
+    "allopurinol:boxed_warning:0",
+    "semaglutide:warnings_and_cautions:1",
+    "levothyroxine:boxed_warning:0"
+   ],
+   "first_relevant_rank": 1,
+   "scores": {
+    "hit@1": 1.0,
+    "hit@5": 1.0,
+    "mrr@10": 1.0,
+    "ndcg@10": 1.0,
+    "recall@10": 1.0
+   },
+   "latency_ms": 60.78220000017609
+  },
+  {
+   "id": "R03",
+   "cls": "reverse",
+   "question": "Which antibiotics carry a boxed warning about tendon rupture?",
+   "top": [
+    "levofloxacin:boxed_warning:0",
+    "ciprofloxacin:boxed_warning:0",
+    "allopurinol:boxed_warning:0",
+    "ciprofloxacin:warnings_and_cautions:2",
+    "levofloxacin:boxed_warning:1"
+   ],
+   "first_relevant_rank": 1,
+   "scores": {
+    "hit@1": 1.0,
+    "hit@5": 1.0,
+    "mrr@10": 1.0,
+    "ndcg@10": 0.9267582364714125,
+    "recall@10": 1.0
+   },
+   "latency_ms": 45.47990000082791
+  },
+  {
+   "id": "R04",
+   "cls": "reverse",
+   "question": "Which blood thinner warns that stopping it early raises the risk of stroke and clots?",
+   "top": [
+    "ibuprofen:warnings_and_cautions:2",
+    "apixaban:warnings_and_cautions:0",
+    "naproxen:warnings_and_cautions:2",
+    "apixaban:boxed_warning:1",
+    "clopidogrel:warnings_and_cautions:0"
+   ],
+   "first_relevant_rank": 4,
+   "scores": {
+    "hit@1": 0.0,
+    "hit@5": 1.0,
+    "mrr@10": 0.25,
+    "ndcg@10": 0.20210734650054757,
+    "recall@10": 1.0
+   },
+   "latency_ms": 82.24690000042756
+  },
+  {
+   "id": "R05",
+   "cls": "reverse",
+   "question": "Which seizure medicines have a boxed warning about serious skin rashes?",
+   "top": [
+    "lamotrigine:boxed_warning:2",
+    "lamotrigine:boxed_warning:1",
+    "lamotrigine:boxed_warning:0",
+    "valproate:boxed_warning:0",
+    "valproate:boxed_warning:4"
+   ],
+   "first_relevant_rank": 1,
+   "scores": {
+    "hit@1": 1.0,
+    "hit@5": 1.0,
+    "mrr@10": 1.0,
+    "ndcg@10": 0.8318724637288826,
+    "recall@10": 0.5
+   },
+   "latency_ms": 48.63320000004023
+  },
+  {
+   "id": "R06",
+   "cls": "reverse",
+   "question": "Which acne drug can only be prescribed through a restricted program because of birth defects?",
+   "top": [
+    "isotretinoin:boxed_warning:1",
+    "omeprazole:drug_interactions:0",
+    "isotretinoin:boxed_warning:0",
+    "warfarin:drug_interactions:0",
+    "azithromycin:drug_interactions:1"
+   ],
+   "first_relevant_rank": 1,
+   "scores": {
+    "hit@1": 1.0,
+    "hit@5": 1.0,
+    "mrr@10": 1.0,
+    "ndcg@10": 0.33013764944712026,
+    "recall@10": 1.0
+   },
+   "latency_ms": 53.418600000441074
+  },
+  {
+   "id": "R07",
+   "cls": "reverse",
+   "question": "Which antipsychotic warns of increased death in elderly patients with dementia?",
+   "top": [
+    "quetiapine:warnings_and_cautions:2",
+    "quetiapine:boxed_warning:0",
+    "quetiapine:boxed_warning:1",
+    "quetiapine:adverse_reactions:0",
+    "quetiapine:warnings_and_cautions:1"
+   ],
+   "first_relevant_rank": 2,
+   "scores": {
+    "hit@1": 0.0,
+    "hit@5": 1.0,
+    "mrr@10": 0.5,
+    "ndcg@10": 0.6934264036172708,
+    "recall@10": 1.0
+   },
+   "latency_ms": 76.7057000002751
+  },
+  {
+   "id": "R08",
+   "cls": "reverse",
+   "question": "Which erectile dysfunction medicine must never be combined with nitrates?",
+   "top": [
+    "sildenafil:contraindications:0",
+    "sildenafil:drug_interactions:0",
+    "sildenafil:warnings_and_cautions:1",
+    "sildenafil:indications_and_usage:0",
+    "losartan:drug_interactions:2"
+   ],
+   "first_relevant_rank": 1,
+   "scores": {
+    "hit@1": 1.0,
+    "hit@5": 1.0,
+    "mrr@10": 1.0,
+    "ndcg@10": 0.4935232796777482,
+    "recall@10": 1.0
+   },
+   "latency_ms": 25.689600000077917
+  },
+  {
+   "id": "R09",
+   "cls": "reverse",
+   "question": "Which drug's boxed warning covers liver failure, pancreatitis and harm to the fetus?",
+   "top": [
+    "allopurinol:boxed_warning:0",
+    "lisinopril:boxed_warning:0",
+    "valproate:boxed_warning:4",
+    "fluoxetine:boxed_warning:1",
+    "isotretinoin:boxed_warning:1"
+   ],
+   "first_relevant_rank": 3,
+   "scores": {
+    "hit@1": 0.0,
+    "hit@5": 1.0,
+    "mrr@10": 0.3333333333333333,
+    "ndcg@10": 0.23463936301137822,
+    "recall@10": 1.0
+   },
+   "latency_ms": 71.30479999977979
+  },
+  {
+   "id": "R10",
+   "cls": "reverse",
+   "question": "Which medicine used for depression and smoking cessation warns about seizures?",
+   "top": [
+    "bupropion:warnings_and_cautions:7",
+    "bupropion:warnings_and_cautions:6",
+    "sertraline:warnings_and_cautions:7",
+    "oxycodone:warnings_and_cautions:7",
+    "fluoxetine:warnings_and_cautions:1"
+   ],
+   "first_relevant_rank": 7,
+   "scores": {
+    "hit@1": 0.0,
+    "hit@5": 0.0,
+    "mrr@10": 0.14285714285714285,
+    "ndcg@10": 0.07336392209936005,
+    "recall@10": 1.0
+   },
+   "latency_ms": 61.78970000019035
+  },
+  {
+   "id": "R11",
+   "cls": "reverse",
+   "question": "Which opioid is dangerous in children who are ultra-rapid metabolizers?",
+   "top": [
+    "tramadol:boxed_warning:2",
+    "tramadol:boxed_warning:5",
+    "tramadol:use_in_specific_populations:7",
+    "tramadol:use_in_specific_populations:5",
+    "tramadol:warnings_and_cautions:6"
+   ],
+   "first_relevant_rank": 1,
+   "scores": {
+    "hit@1": 1.0,
+    "hit@5": 1.0,
+    "mrr@10": 1.0,
+    "ndcg@10": 0.8887517031591262,
+    "recall@10": 1.0
+   },
+   "latency_ms": 27.22799999992276
+  },
+  {
+   "id": "R12",
+   "cls": "reverse",
+   "question": "Which thyroid hormone label warns against using it for weight loss?",
+   "top": [
+    "levothyroxine:boxed_warning:0",
+    "levothyroxine:warnings_and_cautions:3",
+    "semaglutide:boxed_warning:1",
+    "levothyroxine:warnings_and_cautions:0",
+    "semaglutide:boxed_warning:0"
+   ],
+   "first_relevant_rank": 1,
+   "scores": {
+    "hit@1": 1.0,
+    "hit@5": 1.0,
+    "mrr@10": 1.0,
+    "ndcg@10": 0.46927872602275644,
+    "recall@10": 1.0
+   },
+   "latency_ms": 53.580899999360554
+  },
+  {
+   "id": "C01",
+   "cls": "comparison",
+   "question": "Compare the contraindications of lisinopril and losartan.",
+   "top": [
+    "losartan:contraindications:0",
+    "lisinopril:contraindications:0",
+    "lisinopril:drug_interactions:2",
+    "losartan:adverse_reactions:3",
+    "losartan:drug_interactions:2"
+   ],
+   "first_relevant_rank": 1,
+   "scores": {
+    "hit@1": 1.0,
+    "hit@5": 1.0,
+    "mrr@10": 1.0,
+    "ndcg@10": 1.0,
+    "recall@10": 1.0
+   },
+   "latency_ms": 22.134200000436977
+  },
+  {
+   "id": "C02",
+   "cls": "comparison",
+   "question": "How do the boxed warnings of ciprofloxacin and levofloxacin compare?",
+   "top": [
+    "levofloxacin:boxed_warning:1",
+    "ciprofloxacin:boxed_warning:1",
+    "levofloxacin:boxed_warning:0",
+    "levofloxacin:boxed_warning:2",
+    "ciprofloxacin:boxed_warning:0"
+   ],
+   "first_relevant_rank": 1,
+   "scores": {
+    "hit@1": 1.0,
+    "hit@5": 1.0,
+    "mrr@10": 1.0,
+    "ndcg@10": 0.9833032486989473,
+    "recall@10": 1.0
+   },
+   "latency_ms": 35.699099999874306
+  },
+  {
+   "id": "C03",
+   "cls": "comparison",
+   "question": "What do the sertraline and citalopram labels say about QT prolongation?",
+   "top": [
+    "citalopram:warnings_and_cautions:4",
+    "citalopram:drug_interactions:1",
+    "citalopram:warnings_and_cautions:0",
+    "citalopram:drug_interactions:0",
+    "citalopram:warnings_and_cautions:6"
+   ],
+   "first_relevant_rank": 1,
+   "scores": {
+    "hit@1": 1.0,
+    "hit@5": 1.0,
+    "mrr@10": 1.0,
+    "ndcg@10": 1.0,
+    "recall@10": 1.0
+   },
+   "latency_ms": 24.15019999989454
+  },
+  {
+   "id": "C04",
+   "cls": "comparison",
+   "question": "Atorvastatin versus simvastatin interactions with clarithromycin",
+   "top": [
+    "simvastatin:drug_interactions:0",
+    "atorvastatin:drug_interactions:0",
+    "atorvastatin:drug_interactions:5",
+    "simvastatin:drug_interactions:1",
+    "atorvastatin:drug_interactions:3"
+   ],
+   "first_relevant_rank": 4,
+   "scores": {
+    "hit@1": 0.0,
+    "hit@5": 1.0,
+    "mrr@10": 0.25,
+    "ndcg@10": 0.3191471544989227,
+    "recall@10": 1.0
+   },
+   "latency_ms": 24.685800000042946
+  },
+  {
+   "id": "C05",
+   "cls": "comparison",
+   "question": "Compare how empagliflozin and sitagliptin work.",
+   "top": [
+    "sitagliptin:mechanism_of_action:1",
+    "empagliflozin:mechanism_of_action:0",
+    "sitagliptin:mechanism_of_action:0",
+    "sitagliptin:drug_interactions:0",
+    "sitagliptin:use_in_specific_populations:5"
+   ],
+   "first_relevant_rank": 1,
+   "scores": {
+    "hit@1": 1.0,
+    "hit@5": 1.0,
+    "mrr@10": 1.0,
+    "ndcg@10": 1.0,
+    "recall@10": 1.0
+   },
+   "latency_ms": 21.484899999450136
+  },
+  {
+   "id": "C06",
+   "cls": "comparison",
+   "question": "Ibuprofen versus naproxen cardiovascular thrombotic risk",
+   "top": [
+    "naproxen:warnings_and_cautions:2",
+    "naproxen:boxed_warning:0",
+    "naproxen:boxed_warning:1",
+    "naproxen:warnings_and_cautions:3",
+    "naproxen:drug_interactions:2"
+   ],
+   "first_relevant_rank": 1,
+   "scores": {
+    "hit@1": 1.0,
+    "hit@5": 1.0,
+    "mrr@10": 1.0,
+    "ndcg@10": 0.538431315257452,
+    "recall@10": 1.0
+   },
+   "latency_ms": 38.8489999995727
+  },
+  {
+   "id": "C07",
+   "cls": "comparison",
+   "question": "Warfarin versus apixaban bleeding risk",
+   "top": [
+    "warfarin:warnings_and_cautions:1",
+    "warfarin:boxed_warning:0",
+    "warfarin:drug_interactions:3",
+    "warfarin:dosage_and_administration:2",
+    "apixaban:drug_interactions:2"
+   ],
+   "first_relevant_rank": 1,
+   "scores": {
+    "hit@1": 1.0,
+    "hit@5": 1.0,
+    "mrr@10": 1.0,
+    "ndcg@10": 0.5324470571772103,
+    "recall@10": 1.0
+   },
+   "latency_ms": 33.51440000005823
+  },
+  {
+   "id": "C08",
+   "cls": "comparison",
+   "question": "Oxycodone versus tramadol risk of respiratory depression",
+   "top": [
+    "tramadol:warnings_and_cautions:4",
+    "tramadol:boxed_warning:0",
+    "oxycodone:warnings_and_cautions:4",
+    "oxycodone:warnings_and_cautions:3",
+    "tramadol:warnings_and_cautions:5"
+   ],
+   "first_relevant_rank": 1,
+   "scores": {
+    "hit@1": 1.0,
+    "hit@5": 1.0,
+    "mrr@10": 1.0,
+    "ndcg@10": 1.0,
+    "recall@10": 1.0
+   },
+   "latency_ms": 39.83630000038829
+  },
+  {
+   "id": "C09",
+   "cls": "comparison",
+   "question": "What do fluoxetine and bupropion labels say about suicidal thoughts?",
+   "top": [
+    "bupropion:boxed_warning:0",
+    "fluoxetine:boxed_warning:0",
+    "fluoxetine:warnings_and_cautions:8",
+    "fluoxetine:boxed_warning:1",
+    "fluoxetine:warnings_and_cautions:2"
+   ],
+   "first_relevant_rank": 1,
+   "scores": {
+    "hit@1": 1.0,
+    "hit@5": 1.0,
+    "mrr@10": 1.0,
+    "ndcg@10": 0.9305687780632227,
+    "recall@10": 1.0
+   },
+   "latency_ms": 22.162500000376895
+  },
+  {
+   "id": "C10",
+   "cls": "comparison",
+   "question": "What infections are doxycycline and azithromycin indicated for?",
+   "top": [
+    "azithromycin:indications_and_usage:4",
+    "azithromycin:indications_and_usage:0",
+    "azithromycin:indications_and_usage:2",
+    "azithromycin:indications_and_usage:3",
+    "azithromycin:indications_and_usage:1"
+   ],
+   "first_relevant_rank": 1,
+   "scores": {
+    "hit@1": 1.0,
+    "hit@5": 1.0,
+    "mrr@10": 1.0,
+    "ndcg@10": 0.9930783166417602,
+    "recall@10": 1.0
+   },
+   "latency_ms": 23.54390000073181
+  },
+  {
+   "id": "C11",
+   "cls": "comparison",
+   "question": "Levetiracetam versus gabapentin behavioral and mood side effects",
+   "top": [
+    "levetiracetam:warnings_and_cautions:1",
+    "levetiracetam:warnings_and_cautions:2",
+    "gabapentin:warnings_and_cautions:4",
+    "gabapentin:warnings_and_cautions:5",
+    "levetiracetam:warnings_and_cautions:0"
+   ],
+   "first_relevant_rank": 1,
+   "scores": {
+    "hit@1": 1.0,
+    "hit@5": 1.0,
+    "mrr@10": 1.0,
+    "ndcg@10": 0.8236998933965708,
+    "recall@10": 1.0
+   },
+   "latency_ms": 33.71789999982866
+  },
+  {
+   "id": "C12",
+   "cls": "comparison",
+   "question": "Prednisone versus methotrexate risk of serious infections",
+   "top": [
+    "methotrexate:warnings_and_cautions:4",
+    "prednisone:warnings_and_cautions:2",
+    "prednisone:warnings_and_cautions:3",
+    "methotrexate:warnings_and_cautions:5",
+    "prednisone:warnings_and_cautions:4"
+   ],
+   "first_relevant_rank": 1,
+   "scores": {
+    "hit@1": 1.0,
+    "hit@5": 1.0,
+    "mrr@10": 1.0,
+    "ndcg@10": 0.696938354998433,
+    "recall@10": 1.0
+   },
+   "latency_ms": 44.280000000071595
+  }
+ ]
+}

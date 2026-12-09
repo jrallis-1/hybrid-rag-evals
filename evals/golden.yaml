@@ -1,0 +1,78 @@
+# Golden set: questions with machine-checkable relevance.
+#
+# A chunk is relevant to a question when its drug is in `drugs`, its section is in
+# `sections` (if given), and its text matches the `evidence` regex (if given, case-insensitive).
+# `ragevals validate` fails if any listed drug has no relevant chunk, so a label refresh
+# cannot silently turn a question into a trick question.
+#
+# Classes:
+#   lookup      drug and section named outright
+#   paraphrase  drug named, question in plain words (no section vocabulary)
+#   keyword     rare exact tokens: genes, enzymes, program names, lab values
+#   reverse     the drug is not named; it must be found from what the label says
+#   comparison  two drugs; recall measures whether both are found
+
+- {id: L01, class: lookup, q: "What is the boxed warning for warfarin?", drugs: [warfarin], sections: [boxed_warning], evidence: "bleeding"}
+- {id: L02, class: lookup, q: "What are the contraindications of lisinopril?", drugs: [lisinopril], sections: [contraindications]}
+- {id: L03, class: lookup, q: "What adverse reactions are reported with gabapentin?", drugs: [gabapentin], sections: [adverse_reactions]}
+- {id: L04, class: lookup, q: "What is the mechanism of action of sitagliptin?", drugs: [sitagliptin], sections: [mechanism_of_action]}
+- {id: L05, class: lookup, q: "What infections is amoxicillin indicated for?", drugs: [amoxicillin], sections: [indications_and_usage]}
+- {id: L06, class: lookup, q: "What happens in a lithium overdose?", drugs: [lithium], sections: [overdosage, boxed_warning]}
+- {id: L07, class: lookup, q: "What drug interactions are listed for clopidogrel?", drugs: [clopidogrel], sections: [drug_interactions]}
+- {id: L08, class: lookup, q: "How should levothyroxine be dosed and administered?", drugs: [levothyroxine], sections: [dosage_and_administration]}
+- {id: L09, class: lookup, q: "What are the contraindications for Viagra?", drugs: [sildenafil], sections: [contraindications], evidence: "nitrate"}
+- {id: L10, class: lookup, q: "What boxed warning does fluoxetine carry?", drugs: [fluoxetine], sections: [boxed_warning], evidence: "suicid"}
+- {id: L11, class: lookup, q: "What is the boxed warning on montelukast?", drugs: [montelukast], sections: [boxed_warning], evidence: "neuropsychiatric"}
+- {id: L12, class: lookup, q: "What is Jardiance indicated for?", drugs: [empagliflozin], sections: [indications_and_usage]}
+
+- {id: P01, class: paraphrase, q: "Is it safe to take ibuprofen late in pregnancy?", drugs: [ibuprofen], evidence: "pregnan|fetal"}
+- {id: P02, class: paraphrase, q: "Can someone with poor kidney function take metformin?", drugs: [metformin], evidence: "renal impairment|eGFR"}
+- {id: P03, class: paraphrase, q: "Why should people on atorvastatin report unexplained muscle pain?", drugs: [atorvastatin], evidence: "myopathy|rhabdomyolysis"}
+- {id: P04, class: paraphrase, q: "Will amlodipine make my ankles swell?", drugs: [amlodipine], evidence: "edema"}
+- {id: P05, class: paraphrase, q: "Can I drink grapefruit juice while taking simvastatin?", drugs: [simvastatin], evidence: "grapefruit"}
+- {id: P06, class: paraphrase, q: "Is it dangerous to stop oxycodone all at once?", drugs: [oxycodone], evidence: "withdrawal|abrupt|taper"}
+- {id: P07, class: paraphrase, q: "Can isotretinoin harm an unborn baby?", drugs: [isotretinoin], evidence: "birth defects|embryo-fetal|fetal"}
+- {id: P08, class: paraphrase, q: "My child started montelukast and now has bad dreams. Could it be the medicine?", drugs: [montelukast], evidence: "dream|nightmare"}
+- {id: P09, class: paraphrase, q: "Why does my doctor keep checking my blood when I take lithium?", drugs: [lithium], evidence: "serum lithium|lithium level|lithium concentration"}
+- {id: P10, class: paraphrase, q: "Can azithromycin cause heart rhythm problems?", drugs: [azithromycin], evidence: "QT|arrhythmia"}
+- {id: P11, class: paraphrase, q: "Is it a problem to take omeprazole for many years?", drugs: [omeprazole], evidence: "long-term|fracture|hypomagnes|B-12|B12"}
+- {id: P12, class: paraphrase, q: "Can levofloxacin damage my tendons?", drugs: [levofloxacin], evidence: "tendon"}
+
+- {id: K01, class: keyword, q: "HLA-B*1502 screening before carbamazepine", drugs: [carbamazepine], evidence: "HLA-B\\*1502"}
+- {id: K02, class: keyword, q: "CYP2C19 poor metabolizers and clopidogrel effectiveness", drugs: [clopidogrel], evidence: "CYP2C19"}
+- {id: K03, class: keyword, q: "iPLEDGE program requirements", drugs: [isotretinoin], evidence: "iPLEDGE"}
+- {id: K04, class: keyword, q: "serotonin syndrome risk with tramadol", drugs: [tramadol], evidence: "serotonin syndrome"}
+- {id: K05, class: keyword, q: "INR monitoring on warfarin", drugs: [warfarin], evidence: "INR"}
+- {id: K06, class: keyword, q: "metformin with eGFR below 30 mL/min/1.73 m2", drugs: [metformin], evidence: "eGFR"}
+- {id: K07, class: keyword, q: "angioedema with lisinopril", drugs: [lisinopril], evidence: "angioedema"}
+- {id: K08, class: keyword, q: "DRESS multiorgan hypersensitivity with lamotrigine", drugs: [lamotrigine], evidence: "DRESS|multiorgan"}
+- {id: K09, class: keyword, q: "valproate in patients with urea cycle disorders", drugs: [valproate], evidence: "urea cycle"}
+- {id: K10, class: keyword, q: "semaglutide and MEN 2", drugs: [semaglutide], evidence: "MEN 2|Multiple Endocrine Neoplasia"}
+- {id: K11, class: keyword, q: "ketoacidosis with empagliflozin", drugs: [empagliflozin], evidence: "ketoacidosis"}
+- {id: K12, class: keyword, q: "sildenafil and NAION", drugs: [sildenafil], evidence: "NAION|ischemic optic neuropathy"}
+
+- {id: R01, class: reverse, q: "Which diabetes medicine has a boxed warning about lactic acidosis?", drugs: [metformin], sections: [boxed_warning], evidence: "lactic acidosis"}
+- {id: R02, class: reverse, q: "Which medicine's boxed warning is about thyroid C-cell tumors?", drugs: [semaglutide], sections: [boxed_warning], evidence: "C-cell"}
+- {id: R03, class: reverse, q: "Which antibiotics carry a boxed warning about tendon rupture?", drugs: [ciprofloxacin, levofloxacin], sections: [boxed_warning], evidence: "tendon"}
+- {id: R04, class: reverse, q: "Which blood thinner warns that stopping it early raises the risk of stroke and clots?", drugs: [apixaban], sections: [boxed_warning], evidence: "discontinu"}
+- {id: R05, class: reverse, q: "Which seizure medicines have a boxed warning about serious skin rashes?", drugs: [lamotrigine, carbamazepine], sections: [boxed_warning], evidence: "rash|Stevens-Johnson|dermatologic"}
+- {id: R06, class: reverse, q: "Which acne drug can only be prescribed through a restricted program because of birth defects?", drugs: [isotretinoin], evidence: "REMS|iPLEDGE"}
+- {id: R07, class: reverse, q: "Which antipsychotic warns of increased death in elderly patients with dementia?", drugs: [quetiapine], sections: [boxed_warning], evidence: "dementia"}
+- {id: R08, class: reverse, q: "Which erectile dysfunction medicine must never be combined with nitrates?", drugs: [sildenafil], evidence: "nitrate"}
+- {id: R09, class: reverse, q: "Which drug's boxed warning covers liver failure, pancreatitis and harm to the fetus?", drugs: [valproate], sections: [boxed_warning], evidence: "hepatotoxicity|hepatic failure"}
+- {id: R10, class: reverse, q: "Which medicine used for depression and smoking cessation warns about seizures?", drugs: [bupropion], evidence: "seizure"}
+- {id: R11, class: reverse, q: "Which opioid is dangerous in children who are ultra-rapid metabolizers?", drugs: [tramadol], evidence: "ultra-rapid"}
+- {id: R12, class: reverse, q: "Which thyroid hormone label warns against using it for weight loss?", drugs: [levothyroxine], evidence: "weight (loss|reduction)|obesity"}
+
+- {id: C01, class: comparison, q: "Compare the contraindications of lisinopril and losartan.", drugs: [lisinopril, losartan], sections: [contraindications]}
+- {id: C02, class: comparison, q: "How do the boxed warnings of ciprofloxacin and levofloxacin compare?", drugs: [ciprofloxacin, levofloxacin], sections: [boxed_warning]}
+- {id: C03, class: comparison, q: "What do the sertraline and citalopram labels say about QT prolongation?", drugs: [sertraline, citalopram], evidence: "QT"}
+- {id: C04, class: comparison, q: "Atorvastatin versus simvastatin interactions with clarithromycin", drugs: [atorvastatin, simvastatin], evidence: "clarithromycin"}
+- {id: C05, class: comparison, q: "Compare how empagliflozin and sitagliptin work.", drugs: [empagliflozin, sitagliptin], sections: [mechanism_of_action]}
+- {id: C06, class: comparison, q: "Ibuprofen versus naproxen cardiovascular thrombotic risk", drugs: [ibuprofen, naproxen], evidence: "cardiovascular thrombotic"}
+- {id: C07, class: comparison, q: "Warfarin versus apixaban bleeding risk", drugs: [warfarin, apixaban], sections: [boxed_warning, warnings_and_cautions], evidence: "bleeding"}
+- {id: C08, class: comparison, q: "Oxycodone versus tramadol risk of respiratory depression", drugs: [oxycodone, tramadol], evidence: "respiratory depression"}
+- {id: C09, class: comparison, q: "What do fluoxetine and bupropion labels say about suicidal thoughts?", drugs: [fluoxetine, bupropion], evidence: "suicid"}
+- {id: C10, class: comparison, q: "What infections are doxycycline and azithromycin indicated for?", drugs: [doxycycline, azithromycin], sections: [indications_and_usage]}
+- {id: C11, class: comparison, q: "Levetiracetam versus gabapentin behavioral and mood side effects", drugs: [levetiracetam, gabapentin], evidence: "behavio"}
+- {id: C12, class: comparison, q: "Prednisone versus methotrexate risk of serious infections", drugs: [prednisone, methotrexate], evidence: "infection"}

@@ -1,0 +1,59 @@
+[project]
+name = "hybrid-rag-evals"
+version = "0.1.0"
+description = "Hybrid retrieval (pgvector + Postgres full-text + RRF + rerank) over FDA drug labels, with an eval harness that gates regressions in CI."
+authors = [{ name = "John Rallis" }]
+license = "MIT"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.166.0",
+    "fastembed>=0.9.1",
+    "httpx>=0.29.0",
+    "numpy>=2.5.5",
+    "pgvector>=0.5.1",
+    "psycopg[binary,pool]>=3.3.10",
+    "pydantic-settings>=2.16.4",
+    "pyyaml>=6.0.4",
+    "uvicorn[standard]>=0.56.0",
+]
+
+[project.scripts]
+ragevals = "ragevals.cli:main"
+
+[project.optional-dependencies]
+gemini = [
+    "google-genai>=3.8.0",
+]
+
+[build-system]
+requires = ["uv_build>=0.13.13,<0.14.0"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "ragevals"
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
+ignore = ["E501"]  # the formatter owns line length; long strings stay readable
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["db: needs a Postgres with pgvector (DATABASE_URL)"]
+
+[dependency-groups]
+dev = [
+    "mypy>=2.4.1",
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+    "types-pyyaml>=6.0.12.20261206",
+]
+
+[tool.mypy]
+python_version = "3.12"
+files = ["src/ragevals"]
+ignore_missing_imports = true
+warn_unused_ignores = true
