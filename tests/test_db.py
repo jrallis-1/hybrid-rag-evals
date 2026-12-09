@@ -66,6 +66,9 @@ def test_api_search(stack):
         assert body["hits"][0]["url"] == "https://example/warfarin"
         assert client.get("/search", params={"q": "x", "retriever": "nope"}).status_code == 422
         assert client.post("/ask", json={"question": "warfarin bleeding?"}).status_code == 503
+        page = client.get("/")
+        assert "default-src 'self'" in page.headers["content-security-policy"]
+        assert page.headers["x-content-type-options"] == "nosniff"
     finally:
         api.app.dependency_overrides.clear()
 

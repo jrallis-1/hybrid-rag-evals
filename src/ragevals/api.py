@@ -54,6 +54,24 @@ app = FastAPI(
     version="0.1.0",
 )
 
+CSP = (
+    "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; "
+    "img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'"
+)
+
+
+@app.middleware("http")
+async def security_headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers.setdefault("x-content-type-options", "nosniff")
+    response.headers.setdefault("referrer-policy", "strict-origin-when-cross-origin")
+    if request.url.path == "/":
+        # the demo page is one self-contained document; /docs keeps FastAPI's own CDN assets
+        response.headers.setdefault("content-security-policy", CSP)
+        response.headers.setdefault("x-frame-options", "DENY")
+    return response
+
+
 # One connection and CPU-bound models: searches run one at a time.
 _search_lock = threading.Lock()
 
