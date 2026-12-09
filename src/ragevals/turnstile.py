@@ -18,8 +18,9 @@ def verify(secret: str, token: str | None, ip: str | None = None, client: httpx.
     if ip and ip != "unknown":
         data["remoteip"] = ip
     try:
-        http = client or httpx.Client(timeout=8)
-        res = http.post(VERIFY_URL, data=data)
-        return bool(res.json().get("success"))
+        if client is not None:
+            return bool(client.post(VERIFY_URL, data=data).json().get("success"))
+        with httpx.Client(timeout=8) as http:
+            return bool(http.post(VERIFY_URL, data=data).json().get("success"))
     except Exception:
         return False  # fail closed

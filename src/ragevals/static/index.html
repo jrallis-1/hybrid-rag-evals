@@ -200,6 +200,11 @@
     tss.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?onload=__tsLoad&render=explicit";
     tss.async = true; document.head.appendChild(tss);
   }
+  try {
+    var kept = JSON.parse(sessionStorage.getItem("pending-inputs") || "{}");
+    sessionStorage.removeItem("pending-inputs");
+    Object.keys(kept).forEach(function (id) { var el = document.getElementById(id); if (el) el.value = kept[id]; });
+  } catch (e) {}
   function tsHeader() {
     if (!TS_KEY) return {};
     var t = tsToken; tsToken = null;
@@ -208,7 +213,11 @@
   }
   async function getJSON(url, opts) {
     var r = await fetch(url, opts);
-    if (!/json/.test(r.headers.get("content-type") || "")) {
+    if (r.status === 403 && r.headers.get("cf-mitigated") === "challenge") {
+      // keep what was typed across the reload
+      var keep = {};
+      document.querySelectorAll("input[id], textarea[id]").forEach(function (el) { if (el.value) keep[el.id] = el.value; });
+      sessionStorage.setItem("pending-inputs", JSON.stringify(keep));
       setTimeout(function () { location.reload(); }, 1500);
       throw new Error("Your session check expired. Reloading the page...");
     }

@@ -279,14 +279,8 @@ def evals() -> dict:
     return _eval_results()
 
 
-@app.post("/ask", response_model=AskOut, dependencies=[Depends(limit("ask"))])
-def ask(
-    request: Request,
-    body: AskIn,
-    st: Annotated[Stack, Depends(get_stack)],
-    urls: Annotated[dict[str, str], Depends(get_urls)],
-    llm: Annotated[LLM | None, Depends(get_llm)],
-) -> AskOut:
+def human(request: Request) -> None:
+    """Turnstile check (when configured). Runs before the rate limit, so a missing token costs no quota."""
     cfg = settings()
     if cfg.turnstile_sitekey and cfg.turnstile_secret:
         peer = request.client.host if request.client else None
@@ -295,6 +289,16 @@ def ask(
             cfg.turnstile_secret, token, client_ip(request.headers, peer, cfg.trust_proxy)
         ):
             raise HTTPException(403, "Security check not passed yet. Wait a moment and ask again.")
+
+
+@app.post("/ask", response_model=AskOut, dependencies=[Depends(human), Depends(limit("ask"))])
+def ask(
+    request: Request,
+    body: AskIn,
+    st: Annotated[Stack, Depends(get_stack)],
+    urls: Annotated[dict[str, str], Depends(get_urls)],
+    llm: Annotated[LLM | None, Depends(get_llm)],
+) -> AskOut:
     if llm is None:
         raise HTTPException(
             503, "No LLM configured: set GEMINI_API_KEY to enable /ask. /search works without it."
