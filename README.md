@@ -10,34 +10,47 @@ Everything runs locally with no API keys: ONNX embeddings and reranker via [fast
 
 - **Compare retrievers:** one query, all five configurations side by side. Hover a result to see where the same chunk ranks in the others, with each stage's rank (vector / lexical / rerank).
 - **Evals:** the benchmark per class and metric, latency, and every question's first-relevant rank in every configuration.
-- **Ask:** Gemini answers from the top 6 excerpts. Code checks every citation and attaches the DailyMed links.
+- **Ask:** Gemini answers from the top 6 excerpts. Code checks that each [n] points at a retrieved excerpt, flags an answer that cites nothing, and attaches the DailyMed links.
 
 > Research information from drug labels, not medical advice.
 
 ## Results
 
-60 questions, 5 classes, top-10 retrieval. Run on a laptop CPU; reproduce with `ragevals eval`.
+60 questions, 5 classes, top-10 retrieval. Latency was measured at eval time on a laptop CPU with no GPU; the live demo shows its own latency per query. Reproduce with `ragevals eval`.
 
 **MRR@10 by question class**
 
 | retriever | lookup | paraphrase | keyword | reverse | comparison | overall | hit@5 | p50 latency |
 |---|---|---|---|---|---|---|---|---|
-| `lexical` (Postgres FTS) | 0.804 | 0.544 | 0.875 | 0.395 | 0.750 | **0.674** | 0.867 | 13 ms |
+| `lexical` (Postgres FTS) | 0.804 | 0.544 | 0.875 | 0.395 | 0.750 | **0.674** | 0.867 | 12 ms |
 | `vector` (bge-small, HNSW) | 0.917 | 0.854 | 0.861 | 0.778 | 0.958 | **0.874** | 0.967 | 15 ms |
 | `vector`, no chunk headers | 0.799 | 0.854 | 0.850 | 0.722 | 0.896 | **0.824** | 0.967 | 16 ms |
 | `hybrid` (RRF, k=60) | 0.875 | 0.819 | 0.861 | 0.769 | 0.938 | **0.852** | 0.967 | 27 ms |
-| `hybrid+rerank` (MiniLM cross-encoder) | **1.000** | **0.917** | **1.000** | 0.792 | 0.958 | **0.933** | **0.983** | 1,862 ms |
+| `hybrid+rerank` (MiniLM cross-encoder) | **1.000** | **0.917** | **1.000** | 0.792 | 0.958 | **0.933** | **0.983** | 1,844 ms |
 
 What the numbers say:
 
-1. **Reranking is where the gain is.** The cross-encoder lifts MRR from 0.87 to 0.93 and gets every lookup and keyword question right at rank 1. It costs about 1.8 s per query on CPU, two orders of magnitude more than first-stage retrieval. That is a product decision (batch, GPU, a smaller candidate pool, or only for low-confidence queries), not a default.
-2. **Naive hybrid did not beat dense retrieval here.** Equal-weight RRF pulls in lexical's weaker rankings on paraphrase and reverse questions (lexical MRR 0.54 and 0.40). It does surface more of the target drugs for comparison questions (recall@10 0.975 vs 0.95). Hybrid earns its place as a *candidate generator* for the reranker, not as a final ranking.
+**How sure are these numbers?** 60 questions is small. The 95% bootstrap interval for overall MRR@10 is roughly ±0.06 (`hybrid+rerank` 0.933 [0.883, 0.975], `vector` 0.874 [0.800, 0.936]). A paired bootstrap against `vector`, over the same questions, says which gaps are real:
+
+| vs `vector` | Δ MRR@10 | 95% paired interval | |
+|---|---|---|---|
+| `hybrid+rerank` | +0.060 | [+0.004, +0.121] | real |
+| `vector-no-header` | −0.049 | [−0.101, −0.002] | real |
+| `hybrid` | −0.021 | [−0.084, +0.037] | **noise** |
+| `lexical` | −0.200 | [−0.291, −0.106] | real |
+
+`ragevals eval` writes this table into `evals/results/report.md` on every run.
+
+1. **Reranking is where the gain is.** The cross-encoder lifts MRR from 0.87 to 0.93, a real gain by the paired interval, and gets every lookup and keyword question right at rank 1. It costs about 1.8 s per query on a laptop CPU (more on a small shared server), two orders of magnitude more than first-stage retrieval. That is a product decision (batch, GPU, a smaller candidate pool, or only for low-confidence queries), not a default.
+2. **Equal-weight hybrid is no better than dense on its own.** The −0.021 is within noise: RRF pulls in lexical's weaker rankings on paraphrase and reverse questions (lexical MRR 0.54 and 0.40). It does find both drugs in every comparison question (comparison recall@10 1.000 vs 0.958 for `vector`). Hybrid earns its place as a *candidate generator* for the reranker, not as a final ranking.
 3. **Contextual chunk headers are cheap and worth it.** Prefixing each chunk with "Brand (generic). Section." before embedding adds 5 points of MRR overall and 12 points on lookup questions, at zero query-time cost.
 4. **Lexical still wins on rare tokens.** On keyword questions (HLA-B\*1502, CYP2C19, iPLEDGE) lexical is the best first-stage retriever (0.875), which is why it stays in the candidate pool.
 
 ### Where it breaks
 
 `R04` "Which blood thinner warns that stopping it early raises the risk of stroke and clots?" fails in every configuration. The Eliquis label says *premature discontinuation … increases the risk of thrombotic events*. None of the question's words appear there, and the clopidogrel label warns about early discontinuation in similar terms. This is either a vocabulary-gap miss (a case for query rewriting) or a golden item that is too narrow (clopidogrel is also a "blood thinner" in everyday speech). It stays in the set, flagged, until it is decided on purpose; quietly editing failing questions is how benchmarks stop meaning anything.
+
+**Comparison questions can starve one drug.** Asked live to compare the bleeding warnings for warfarin and apixaban, the top 6 held five apixaban passages and one warfarin passage, and missed warfarin's boxed warning. Per-drug candidate quotas, or query decomposition (one retrieval per drug, then merge), would fix this. The `comparison` class should grow to measure it before it ships.
 
 ## The eval harness
 
@@ -69,7 +82,7 @@ A retrieved chunk is relevant when it belongs to a target drug and section and c
 
 **Metrics:** hit@1, hit@5, MRR@10, binary nDCG@10, and recall@10 measured as target drugs covered (it matters for comparison questions). Latency is reported as p50/p95.
 
-**The gate is per class.** An average can rise while one kind of question gets worse, for example a model that is better at paraphrase and worse at gene names. `ragevals gate` fails if any class drops more than 0.02 in MRR@10 or hit@5 against `evals/baseline.json`. CI runs the full benchmark on every push and PR and puts the report in the job summary.
+**The gate is per class.** An average can rise while one kind of question gets worse, for example a model that is better at paraphrase and worse at gene names. `ragevals gate` fails if any class drops more than 0.02 in MRR@10 or hit@5 against `evals/baseline.json`. With 12 questions per class, one question moving one rank shifts a class score by up to 0.04, so in practice the gate fails a change that makes *any* question worse. That is deliberate for a set this small; a larger set could use interval-based tolerances. CI runs the full benchmark on every push and PR and puts the report in the job summary.
 
 ```text
 $ ragevals gate --retriever vector          # what a regression looks like
@@ -132,7 +145,7 @@ curl -X POST http://127.0.0.1:8000/ask -H 'content-type: application/json' \
 
 The demo page is served at `/`. `GET /api/compare?q=` runs every configuration at once; `GET /api/evals` returns the committed benchmark.
 
-**Public-demo limits:** `/ask` allows 20 questions per IP per hour and 300 per day in total (the LLM bill); `/search` and `/api/compare` allow 30 per IP per minute (reranking is CPU-heavy). Behind a proxy, set `TRUST_PROXY=true` and the visitor IP comes from `cf-connecting-ip` / `x-real-ip`. Models warm up in the background at startup, so the first visitor does not pay the load time.
+**Public-demo limits:** `/ask` allows 20 questions per IP per hour and 300 per day in total (the LLM bill); `/search` and `/api/compare` allow 30 per IP per minute (reranking is CPU-heavy). A compare request counts as five, since it runs every configuration. Behind a proxy, set `TRUST_PROXY=true`: the visitor IP comes from the proxy's own `X-Real-IP` / `X-Forwarded-For`, ahead of the client-sendable `CF-Connecting-IP`. Searches are cached per (retriever, query, k), a dropped database connection is rebuilt once, and models warm up in the background at startup.
 
 Every `/search` hit reports its rank in each stage (`{"vector": 3, "lexical": 1, "rerank": 1}`), so you can see why a chunk made it to the top.
 
@@ -141,7 +154,7 @@ Or run everything in containers: `docker compose up -d db && docker compose run 
 ## Tests
 
 ```bash
-uv run pytest            # 28 tests; DB tests run when TEST_DATABASE_URL is set
+uv run pytest            # 32 tests; DB tests run when TEST_DATABASE_URL is set
 uv run ruff check . && uv run ruff format --check . && uv run mypy
 ```
 

@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import math
+import random
+import statistics
 from collections.abc import Sequence
 
 
@@ -31,3 +33,22 @@ def entity_recall(found: Sequence[set[str]], targets: Sequence[str], k: int) -> 
         return 0.0
     covered: set[str] = set().union(*found[:k]) if found[:k] else set()
     return len(covered & set(targets)) / len(set(targets))
+
+
+def bootstrap_ci(values: Sequence[float], n: int = 2000, seed: int = 7) -> tuple[float, float]:
+    """95% bootstrap interval of the mean. With 12 questions per class, intervals are wide:
+    that is the honest size of the uncertainty, and the reason to read small gaps as noise."""
+    rng = random.Random(seed)
+    means = sorted(statistics.fmean(rng.choices(values, k=len(values))) for _ in range(n))
+    return means[int(0.025 * n)], means[int(0.975 * n) - 1]
+
+
+def paired_bootstrap(
+    a: Sequence[float], b: Sequence[float], n: int = 2000, seed: int = 7
+) -> tuple[float, float, float]:
+    """Mean difference a-b over the same questions, with a 95% paired bootstrap interval.
+    If the interval contains 0, the difference is not distinguishable from noise."""
+    rng = random.Random(seed)
+    diffs = [x - y for x, y in zip(a, b, strict=True)]
+    means = sorted(statistics.fmean(rng.choices(diffs, k=len(diffs))) for _ in range(n))
+    return statistics.fmean(diffs), means[int(0.025 * n)], means[int(0.975 * n) - 1]

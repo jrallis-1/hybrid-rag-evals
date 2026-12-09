@@ -60,6 +60,7 @@ def cmd_eval(args: argparse.Namespace) -> int:
         [
             "### MRR@10 by question class\n\n" + harness.comparison_table(runs),
             "### Hit@5 by question class\n\n" + harness.comparison_table(runs, "hit@5"),
+            "### Is the difference real?\n\n" + harness.significance(runs),
             *(harness.misses(r) for r in runs if r["retriever"] == names[-1]),
         ]
     )

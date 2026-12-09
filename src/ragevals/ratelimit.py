@@ -32,7 +32,7 @@ class RateLimiter:
         self._day, self._count = "", 0
         self._lock = threading.Lock()
 
-    def check(self, ip: str) -> Verdict:
+    def check(self, ip: str, cost: int = 1) -> Verdict:
         with self._lock:
             t = self.now()
             today = datetime.fromtimestamp(t, UTC).date()
@@ -46,23 +46,25 @@ class RateLimiter:
             q = self._hits.setdefault(ip, deque())
             while q and q[0] <= t - self.limit.window_s:
                 q.popleft()
-            if len(q) >= self.limit.per_ip:
+            if len(q) + cost > self.limit.per_ip:
                 retry = int(q[0] + self.limit.window_s - t) + 1
                 return Verdict(False, f"Too many requests. Try again in {retry} s.", retry)
-            q.append(t)
-            self._count += 1
+            q.extend([t] * cost)
+            self._count += cost
             if len(self._hits) > 10_000:
                 self._hits = {k: v for k, v in self._hits.items() if v and v[-1] > t - self.limit.window_s}
             return Verdict(True)
 
 
 def client_ip(headers: dict[str, str] | object, peer: str | None, trust_proxy: bool) -> str:
-    """Behind Cloudflare/nginx the visitor IP is in a header; otherwise use the socket peer."""
+    """Behind our proxy, trust the headers it sets (X-Real-IP, then X-Forwarded-For) ahead of
+    CF-Connecting-IP, which a client reaching the origin directly could send itself."""
     get = getattr(headers, "get", None)
     if trust_proxy and get:
-        for h in ("cf-connecting-ip", "x-real-ip"):
-            if value := get(h):
-                return str(value)
+        if value := get("x-real-ip"):
+            return str(value)
         if fwd := get("x-forwarded-for"):
             return str(fwd).split(",")[0].strip()
+        if value := get("cf-connecting-ip"):
+            return str(value)
     return peer or "unknown"

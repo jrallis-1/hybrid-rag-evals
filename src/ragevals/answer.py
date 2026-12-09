@@ -19,7 +19,7 @@ from .retrieve import Hit
 SYSTEM = """You answer questions about FDA prescribing information.
 Use ONLY the numbered label excerpts provided. Cite every claim with [n].
 If the excerpts do not answer the question, say: "The provided labels do not cover this."
-Be concise. Plain Markdown only (short headings, bullets, bold). Never use LaTeX or $...$: write "age >= 65".
+Start directly with the answer (do not open with "Based on the provided excerpts"). Be concise. Plain Markdown only (short headings, bullets, bold). Never use LaTeX or $...$: write "age >= 65".
 This is information from drug labels, not medical advice."""
 
 
@@ -36,6 +36,12 @@ class GeminiLLM:
         self.last_tokens = 0
 
     def complete(self, system: str, prompt: str) -> str:
+        try:
+            return self._complete(system, prompt)
+        except httpx.HTTPError as err:
+            raise RuntimeError(f"Gemini request failed: {err.__class__.__name__}") from err
+
+    def _complete(self, system: str, prompt: str) -> str:
         res = self._http.post(
             f"https://generativelanguage.googleapis.com/v1beta/models/{self._model}:generateContent",
             headers={"x-goog-api-key": self._key},
@@ -49,7 +55,10 @@ class GeminiLLM:
                 },
             },
         )
-        data = res.json()
+        try:
+            data = res.json()
+        except ValueError as err:
+            raise RuntimeError(f"Gemini returned non-JSON (HTTP {res.status_code})") from err
         if res.status_code != 200:
             raise RuntimeError(f"Gemini HTTP {res.status_code}: {data.get('error', {}).get('message', '')}")
         self.last_tokens = data.get("usageMetadata", {}).get("totalTokenCount", 0)
@@ -66,6 +75,7 @@ class Answer:
     text: str
     citations: list[dict]
     invalid_citations: list[int]
+    uncited: bool = False  # an answer with no valid citation that is not the abstention
 
 
 def build_prompt(question: str, hits: list[Hit]) -> str:
@@ -85,6 +95,7 @@ def check_citations(text: str, hits: list[Hit], urls: dict[str, str]) -> Answer:
             for n in valid
         ],
         invalid_citations=[n for n in cited if n not in valid],
+        uncited=not valid and "do not cover" not in text,
     )
 
 

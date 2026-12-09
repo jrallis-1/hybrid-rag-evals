@@ -12,11 +12,13 @@ from __future__ import annotations
 import json
 import threading
 import time
+from collections import OrderedDict
 from contextlib import asynccontextmanager
 from functools import lru_cache
 from pathlib import Path
 from typing import Annotated, Literal
 
+import psycopg
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
@@ -81,12 +83,12 @@ def limiters() -> dict[str, RateLimiter]:
     }
 
 
-def limit(kind: str):
+def limit(kind: str, cost: int = 1):
     def check(request: Request) -> None:
         ip = client_ip(
             request.headers, request.client.host if request.client else None, settings().trust_proxy
         )
-        verdict = limiters()[kind].check(ip)
+        verdict = limiters()[kind].check(ip, cost)
         if not verdict.ok:
             raise HTTPException(429, verdict.reason, headers={"retry-after": str(verdict.retry_after_s)})
 
@@ -115,10 +117,26 @@ def _out(h: Hit, urls: dict[str, str]) -> HitOut:
     )
 
 
+_cache: OrderedDict[tuple[str, str, int], list[Hit]] = OrderedDict()
+
+
 def _search(st: Stack, name: str, q: str, k: int) -> tuple[list[Hit], float]:
+    """Serialized (one connection, CPU-bound models) and cached: repeated demo queries are free.
+    A dropped database connection is rebuilt once instead of failing until restart."""
+    key = (name, q.strip().lower(), k)
     with _search_lock:
         started = time.perf_counter()
-        hits = st.build(name).search(q, k)
+        if key in _cache:
+            _cache.move_to_end(key)
+            return _cache[key], 0.0
+        try:
+            hits = st.build(name).search(q, k)
+        except psycopg.OperationalError:
+            get_stack.cache_clear()
+            hits = get_stack().build(name).search(q, k)
+        _cache[key] = hits
+        if len(_cache) > 512:
+            _cache.popitem(last=False)
         return hits, round((time.perf_counter() - started) * 1000, 1)
 
 
@@ -143,12 +161,13 @@ class AskOut(BaseModel):
     answer: str
     citations: list[dict]
     invalid_citations: list[int]
+    uncited: bool = Field(description="True when the answer cites nothing and is not the abstention")
     retrieved: list[HitOut]
     retrieval_ms: float
     llm_ms: float
 
 
-@app.get("/", include_in_schema=False)
+@app.api_route("/", methods=["GET", "HEAD"], include_in_schema=False)
 def page() -> FileResponse:
     return FileResponse(STATIC / "index.html")
 
@@ -170,7 +189,9 @@ def search(
     return SearchOut(retriever=retriever, hits=[_out(h, urls) for h in hits], ms=ms)
 
 
-@app.get("/api/compare", response_model=CompareOut, dependencies=[Depends(limit("search"))])
+@app.get(
+    "/api/compare", response_model=CompareOut, dependencies=[Depends(limit("search", cost=len(CONFIGS)))]
+)
 def compare(
     st: Annotated[Stack, Depends(get_stack)],
     urls: Annotated[dict[str, str], Depends(get_urls)],
@@ -220,6 +241,7 @@ def ask(
         answer=result.text,
         citations=result.citations,
         invalid_citations=result.invalid_citations,
+        uncited=result.uncited,
         retrieved=[_out(h, urls) for h in hits],
         retrieval_ms=retrieval_ms,
         llm_ms=round((time.perf_counter() - started) * 1000, 1),

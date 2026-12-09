@@ -1,5 +1,5 @@
 {
- "retriever": "vector(no-header)",
+ "retriever": "vector-no-header",
  "summary": {
   "overall": {
    "hit@1": 0.7333,
@@ -7,6 +7,12 @@
    "mrr@10": 0.8242,
    "ndcg@10": 0.659,
    "recall@10": 0.9583
+  },
+  "overall_ci95": {
+   "mrr@10": [
+    0.7403,
+    0.8992
+   ]
   },
   "classes": {
    "lookup": {
@@ -46,7 +52,7 @@
    }
   },
   "latency_ms": {
-   "p50": 15.7,
+   "p50": 15.6,
    "p95": 18.9
   },
   "n": 60

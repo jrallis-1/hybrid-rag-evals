@@ -174,3 +174,39 @@ def test_answer_without_context_does_not_call_the_llm():
             raise AssertionError("LLM must not be called")
 
     assert "do not cover" in answer("q", [], Boom(), {}).text
+
+
+# --- audit round 1 ---
+
+
+def test_bootstrap_intervals_cover_the_mean_and_detect_real_gaps():
+    vals = [1.0, 0.5, 1.0, 0.0, 1.0, 1.0, 0.5, 1.0]
+    lo, hi = metrics.bootstrap_ci(vals)
+    assert lo <= sum(vals) / len(vals) <= hi
+    d, lo, hi = metrics.paired_bootstrap([1.0] * 20, [0.0] * 20)
+    assert d == 1.0 and lo > 0
+    d, lo, hi = metrics.paired_bootstrap([1, 0] * 10, [0, 1] * 10)
+    assert lo < 0 < hi  # a coin flip is not a real difference
+
+
+def test_rate_limit_cost_counts_heavy_requests_more():
+    from ragevals.ratelimit import Limit, RateLimiter
+
+    rl = RateLimiter(Limit(per_ip=5, window_s=60, daily_cap=100), now=lambda: 1000.0)
+    assert rl.check("a", cost=5).ok
+    assert not rl.check("a").ok
+
+
+def test_client_ip_prefers_proxy_headers_over_spoofable_cf_header():
+    from ragevals.ratelimit import client_ip
+
+    headers = {"x-real-ip": "5.5.5.5", "cf-connecting-ip": "1.1.1.1"}
+    assert client_ip(headers, "10.0.0.1", trust_proxy=True) == "5.5.5.5"
+    assert client_ip(headers, "10.0.0.1", trust_proxy=False) == "10.0.0.1"
+
+
+def test_answers_without_citations_are_flagged_unless_abstaining():
+    hits = [hit("metformin:a:0")]
+    assert check_citations("Metformin is fine.", hits, {}).uncited
+    assert not check_citations("The provided labels do not cover this.", hits, {}).uncited
+    assert not check_citations("Lactic acidosis [1].", hits, {}).uncited

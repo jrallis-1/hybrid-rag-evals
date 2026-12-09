@@ -7,6 +7,7 @@ The gate is per class on purpose: an average can rise while one kind of question
 from __future__ import annotations
 
 import json
+import math
 import statistics
 from collections import defaultdict
 from dataclasses import asdict, dataclass
@@ -66,10 +67,16 @@ def summarize(results: list[QuestionResult]) -> dict:
         return {m: round(statistics.fmean(r.scores[m] for r in rs), 4) for m in METRICS}
 
     lat = sorted(r.latency_ms for r in results)
+    lo, hi = metrics.bootstrap_ci([r.scores[GATE_METRIC] for r in results])
     return {
         "overall": mean(results),
+        "overall_ci95": {GATE_METRIC: [round(lo, 4), round(hi, 4)]},
         "classes": {c: mean(by_class[c]) for c in CLASSES if by_class[c]},
-        "latency_ms": {"p50": round(lat[len(lat) // 2], 1), "p95": round(lat[int(len(lat) * 0.95) - 1], 1)},
+        # nearest-rank percentiles
+        "latency_ms": {
+            "p50": round(lat[math.ceil(0.5 * len(lat)) - 1], 1),
+            "p95": round(lat[math.ceil(0.95 * len(lat)) - 1], 1),
+        },
         "n": len(results),
     }
 
@@ -129,6 +136,26 @@ def comparison_table(runs: list[dict], metric: str = GATE_METRIC) -> str:
             f"{s['latency_ms']['p50']:.0f}",
         ]
         lines.append("| " + " | ".join(cells) + " |")
+    return "\n".join(lines)
+
+
+def significance(runs: list[dict], reference: str = "vector") -> str:
+    """Paired bootstrap of overall MRR@10 against a reference configuration."""
+    by_name = {r["retriever"]: r for r in runs}
+    if reference not in by_name:
+        return ""
+    ref = {q["id"]: q["scores"][GATE_METRIC] for q in by_name[reference]["questions"]}
+    lines = [
+        f"Difference in overall {GATE_METRIC} vs `{reference}` (95% paired bootstrap; an interval containing 0 is noise):"
+    ]
+    for r in runs:
+        if r["retriever"] == reference:
+            continue
+        mine = {q["id"]: q["scores"][GATE_METRIC] for q in r["questions"]}
+        ids = sorted(ref)
+        d, lo, hi = metrics.paired_bootstrap([mine[i] for i in ids], [ref[i] for i in ids])
+        verdict = "real" if lo > 0 or hi < 0 else "within noise"
+        lines.append(f"- `{r['retriever']}`: {d:+.3f} [{lo:+.3f}, {hi:+.3f}], {verdict}")
     return "\n".join(lines)
 
 

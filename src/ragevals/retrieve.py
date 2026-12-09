@@ -45,7 +45,7 @@ class VectorRetriever:
     ):
         self.conn, self.embedder, self.ef_search = conn, embedder, ef_search
         self.column = "embedding" if with_header else "embedding_body"
-        self.name = "vector" if with_header else "vector(no-header)"
+        self.name = "vector" if with_header else "vector-no-header"
 
     def search(self, query: str, k: int = 10) -> list[Hit]:
         q = self.embedder.embed_query(query)

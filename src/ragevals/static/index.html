@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>hybrid-rag-evals · demo</title>
+<meta name="description" content="Hybrid retrieval over FDA drug labels in Postgres, compared across five configurations with a per-class eval harness.">
+<meta property="og:title" content="hybrid-rag-evals">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect width=%2216%22 height=%2216%22 rx=%223%22 fill=%22%230f766e%22/%3E%3Cpath d=%22M4 11V5h2v6zm3 0V3h2v8zm3 0V7h2v4z%22 fill=%22white%22/%3E%3C/svg%3E">
 <style>
   :root {
     --bg: #f6f8f8; --panel: #ffffff; --ink: #14212b; --muted: #5b6b76; --line: #dde5e8;
@@ -61,7 +64,7 @@
   table.heat th { font-weight: 600; text-align: left; padding: 6px 8px; color: var(--muted); font-size: 13px; }
   table.heat td { padding: 8px; text-align: center; font: 13px var(--mono); border-radius: 4px; }
   table.heat td.name { text-align: left; font-weight: 600; background: none; }
-  .bars { display: grid; grid-template-columns: 150px 1fr 70px; gap: 6px 10px; align-items: center; font-size: 13px; }
+  .bars { display: grid; grid-template-columns: 150px 1fr 120px; gap: 6px 10px; align-items: center; font-size: 13px; }
   .bar-track { height: 14px; position: relative; }
   .bar { height: 14px; background: var(--series-1); border-radius: 0 4px 4px 0; }
   .bar-label { font: 12px var(--mono); color: var(--ink); }
@@ -128,12 +131,12 @@
           <option value="ndcg@10">nDCG@10</option><option value="recall@10">Drug recall@10</option>
         </select>
       </div>
-      <table class="heat" id="heat"></table>
-      <p class="muted">Darker = better. The CI gate fails a change if any class drops more than 0.02 in MRR@10 or Hit@5 against the committed baseline.</p>
+      <div style="overflow-x:auto"><table class="heat" id="heat"></table></div>
+      <p class="muted">Darker = better. 12 questions per class, so one question moving one rank shifts a class score by up to 0.04: the CI gate (any class dropping more than 0.02 in MRR@10 or Hit@5 against the committed baseline) effectively fails a change if any question gets worse.</p>
     </div>
     <div class="two">
-      <div class="panel"><h2 id="bars-title">Overall MRR@10</h2><p class="muted">Higher is better.</p><div class="bars" id="bars-q"></div></div>
-      <div class="panel"><h2>Median latency per query</h2><p class="muted">Lower is better. CPU only, no GPU.</p><div class="bars" id="bars-l"></div></div>
+      <div class="panel"><h2 id="bars-title">Overall MRR@10</h2><p class="muted">Higher is better. Brackets: 95% bootstrap interval (MRR@10).</p><div class="bars" id="bars-q"></div></div>
+      <div class="panel"><h2>Median latency per query</h2><p class="muted">Lower is better. Measured at eval time on a laptop CPU, no GPU. Live latency on the demo server differs; the Compare tab shows it per query.</p><div class="bars" id="bars-l"></div></div>
     </div>
     <div class="panel">
       <h2>Every question: rank of the first relevant chunk</h2>
@@ -143,7 +146,7 @@
         <span><i style="background:var(--s100)"></i>rank 4–10</span>
         <span><i style="background:#fff"></i>not in top 10</span>
       </div>
-      <table class="grid-q" id="gridq"></table>
+      <div style="overflow-x:auto"><table class="grid-q" id="gridq"></table></div>
     </div>
   </section>
 
@@ -154,7 +157,7 @@
         <button class="btn" id="ago">Ask</button>
       </div>
       <div class="chips" id="aex"></div>
-      <p class="muted" style="margin:10px 0 0">Retrieval with hybrid + rerank, then Gemini answers from the top 6 excerpts only. Code checks every [n] citation against what was retrieved and adds the DailyMed links; the model does not write links.</p>
+      <p class="muted" style="margin:10px 0 0">Retrieval with hybrid + rerank, then Gemini answers from the top 6 excerpts only. Code checks that every [n] points at a retrieved excerpt, flags an answer that cites nothing, and adds the DailyMed links; the model does not write links.</p>
     </div>
     <div id="aerr" class="error" hidden></div>
     <div id="astatus" class="muted" hidden>Retrieving and answering…</div>
@@ -190,7 +193,10 @@
   async function getJSON(url, opts) {
     var r = await fetch(url, opts);
     var body = await r.json().catch(function () { return {}; });
-    if (!r.ok) throw new Error(body.detail || ("HTTP " + r.status));
+    if (!r.ok) {
+      var d = body.detail;
+      throw new Error(Array.isArray(d) ? d.map(function (x) { return x.msg; }).join("; ") : (d || ("HTTP " + r.status)));
+    }
     return body;
   }
 
@@ -225,7 +231,7 @@
     try {
       var data = await getJSON("/api/compare?k=5&q=" + encodeURIComponent(q));
       $("cols").innerHTML = data.results.map(function (r) {
-        return '<div class="col"><h3>' + esc(r.retriever) + '</h3><div class="ms">' + Math.round(r.ms) + " ms</div>" +
+        return '<div class="col"><h3>' + esc(r.retriever) + '</h3><div class="ms">' + (r.ms === 0 ? "cached" : Math.round(r.ms) + " ms") + "</div>" +
           (r.hits.length ? r.hits.map(function (h, i) {
             var ranks = Object.keys(h.ranks).map(function (k) { return '<span class="rk">' + k[0] + h.ranks[k] + "</span>"; }).join("");
             return '<div class="hit" data-id="' + esc(h.id) + '"><div class="who"><span>' + (i + 1) + ". " + esc(h.drug) + '</span></div><div class="sec">' +
@@ -274,7 +280,9 @@
     $("bars-title").textContent = "Overall " + label;
     $("bars-q").innerHTML = EV.configs.map(function (name) {
       var v = EV.runs[name].summary.overall[m];
-      return "<span>" + esc(name) + '</span><div class="bar-track"><div class="bar" style="width:' + (v * 100).toFixed(1) + '%" data-tip="' + esc(name + ": " + label + " " + v.toFixed(3)) + '"></div></div><span class="bar-label">' + v.toFixed(3) + "</span>";
+      var ci = m === "mrr@10" && EV.runs[name].summary.overall_ci95 ? EV.runs[name].summary.overall_ci95["mrr@10"] : null;
+      var tipText = name + ": " + label + " " + v.toFixed(3) + (ci ? " (95% CI " + ci[0].toFixed(3) + "–" + ci[1].toFixed(3) + ")" : "");
+      return "<span>" + esc(name) + '</span><div class="bar-track"><div class="bar" style="width:' + (v * 100).toFixed(1) + '%" data-tip="' + esc(tipText) + '"></div></div><span class="bar-label">' + v.toFixed(3) + (ci ? ' <span class="muted">[' + ci[0].toFixed(2) + "–" + ci[1].toFixed(2) + "]</span>" : "") + "</span>";
     }).join("");
     var maxL = Math.max.apply(null, EV.configs.map(function (n) { return EV.runs[n].summary.latency_ms.p50; }));
     $("bars-l").innerHTML = EV.configs.map(function (name) {
@@ -338,7 +346,8 @@
       var cited = {}; r.citations.forEach(function (c) { cited[c.n] = true; });
       $("ameta").textContent = "retrieval " + Math.round(r.retrieval_ms) + " ms · answer " + (r.llm_ms / 1000).toFixed(1) + " s · " +
         r.citations.length + " valid citation" + (r.citations.length === 1 ? "" : "s") +
-        (r.invalid_citations.length ? " · citations that point at nothing (flagged by the check): " + r.invalid_citations.join(", ") : "");
+        (r.invalid_citations.length ? " · citations that point at nothing (flagged by the check): " + r.invalid_citations.join(", ") : "") +
+        (r.uncited ? " · ⚠ this answer cites no excerpt (flagged by the check)" : "");
       $("sources").innerHTML = r.retrieved.map(function (h, i) {
         var n = i + 1;
         return '<div class="src' + (cited[n] ? " cited" : "") + '" id="src-' + n + '"><b>[' + n + "]</b> " + esc(h.drug) + " · " + esc(pretty(h.section)) +
