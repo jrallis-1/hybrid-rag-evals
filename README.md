@@ -30,18 +30,18 @@ Everything runs locally with no API keys: ONNX embeddings and reranker via [fast
 
 What the numbers say:
 
-**How sure are these numbers?** 60 questions is small. The 95% bootstrap interval for overall MRR@10 is roughly ±0.06 (`hybrid+rerank` 0.933 [0.883, 0.975], `vector` 0.874 [0.800, 0.936]). A paired bootstrap against `vector`, over the same questions, says which gaps are real:
+**How sure are these numbers?** 60 questions is small. The 95% bootstrap interval for overall MRR@10 is roughly ±0.06 (`hybrid+rerank` 0.933 [0.883, 0.975], `vector` 0.874 [0.800, 0.936]). A paired bootstrap against `vector`, over the same questions, says which gaps are distinguishable from noise (95%, not corrected for the four comparisons):
 
 | vs `vector` | Δ MRR@10 | 95% paired interval | |
 |---|---|---|---|
-| `hybrid+rerank` | +0.060 | [+0.004, +0.121] | real |
-| `vector-no-header` | −0.049 | [−0.101, −0.002] | real |
+| `hybrid+rerank` | +0.060 | [+0.004, +0.121] | distinguishable, borderline |
+| `vector-no-header` | −0.049 | [−0.101, −0.002] | distinguishable, borderline |
 | `hybrid` | −0.021 | [−0.084, +0.037] | **noise** |
-| `lexical` | −0.200 | [−0.291, −0.106] | real |
+| `lexical` | −0.200 | [−0.291, −0.106] | distinguishable |
 
 `ragevals eval` writes this table into `evals/results/report.md` on every run.
 
-1. **Reranking is where the gain is.** The cross-encoder lifts MRR from 0.87 to 0.93, a real gain by the paired interval, and gets every lookup and keyword question right at rank 1. It costs about 1.8 s per query on a laptop CPU (more on a small shared server), two orders of magnitude more than first-stage retrieval. That is a product decision (batch, GPU, a smaller candidate pool, or only for low-confidence queries), not a default.
+1. **Reranking is where the gain is.** The cross-encoder lifts MRR from 0.87 to 0.93 (the paired interval just clears zero; a larger set should confirm it) and gets every lookup and keyword question right at rank 1. It costs about 1.8 s per query on a laptop CPU (more on a small shared server), two orders of magnitude more than first-stage retrieval. That is a product decision (batch, GPU, a smaller candidate pool, or only for low-confidence queries), not a default.
 2. **Equal-weight hybrid is no better than dense on its own.** The −0.021 is within noise: RRF pulls in lexical's weaker rankings on paraphrase and reverse questions (lexical MRR 0.54 and 0.40). It does find both drugs in every comparison question (comparison recall@10 1.000 vs 0.958 for `vector`). Hybrid earns its place as a *candidate generator* for the reranker, not as a final ranking.
 3. **Contextual chunk headers are cheap and worth it.** Prefixing each chunk with "Brand (generic). Section." before embedding adds 5 points of MRR overall and 12 points on lookup questions, at zero query-time cost.
 4. **Lexical still wins on rare tokens.** On keyword questions (HLA-B\*1502, CYP2C19, iPLEDGE) lexical is the best first-stage retriever (0.875), which is why it stays in the candidate pool.
@@ -145,7 +145,7 @@ curl -X POST http://127.0.0.1:8000/ask -H 'content-type: application/json' \
 
 The demo page is served at `/`. `GET /api/compare?q=` runs every configuration at once; `GET /api/evals` returns the committed benchmark.
 
-**Public-demo limits:** `/ask` allows 20 questions per IP per hour and 300 per day in total (the LLM bill); `/search` and `/api/compare` allow 30 per IP per minute (reranking is CPU-heavy). A compare request counts as five, since it runs every configuration. Behind a proxy, set `TRUST_PROXY=true`: the visitor IP comes from the proxy's own `X-Real-IP` / `X-Forwarded-For`, ahead of the client-sendable `CF-Connecting-IP`. Searches are cached per (retriever, query, k), a dropped database connection is rebuilt once, and models warm up in the background at startup.
+**Public-demo limits:** `/ask` allows 20 questions per IP per hour and 300 per day in total (the LLM bill); `/search` and `/api/compare` allow 30 per IP per minute (reranking is CPU-heavy). A compare request counts as five, since it runs every configuration. Behind a proxy, set `TRUST_PROXY=true`: the visitor IP comes from the proxy's own `X-Real-IP` / `X-Forwarded-For`, ahead of the client-sendable `CF-Connecting-IP`. Searches are cached per (retriever, query, k) until the process restarts (restart after a re-ingest), a dropped database connection is rebuilt once, and models warm up in the background at startup.
 
 Every `/search` hit reports its rank in each stage (`{"vector": 3, "lexical": 1, "rerank": 1}`), so you can see why a chunk made it to the top.
 

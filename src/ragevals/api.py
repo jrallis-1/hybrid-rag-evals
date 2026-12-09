@@ -23,7 +23,7 @@ from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
-from . import corpus
+from . import corpus, db
 from .answer import LLM, GeminiLLM, answer
 from .config import ROOT, settings
 from .pipeline import CONFIGS, Stack, stack
@@ -132,8 +132,9 @@ def _search(st: Stack, name: str, q: str, k: int) -> tuple[list[Hit], float]:
         try:
             hits = st.build(name).search(q, k)
         except psycopg.OperationalError:
-            get_stack.cache_clear()
-            hits = get_stack().build(name).search(q, k)
+            # reconnect only the database; keep the loaded models
+            st.conn = db.connect(settings().database_url)
+            hits = st.build(name).search(q, k)
         _cache[key] = hits
         if len(_cache) > 512:
             _cache.popitem(last=False)

@@ -20,11 +20,11 @@
 
 ### Is the difference real?
 
-Difference in overall mrr@10 vs `vector` (95% paired bootstrap; an interval containing 0 is noise):
-- `lexical`: -0.200 [-0.291, -0.106], real
-- `vector-no-header`: -0.049 [-0.101, -0.002], real
+Difference in overall mrr@10 vs `vector` (95% paired bootstrap, not corrected for 4 comparisons; an interval containing 0 is noise):
+- `lexical`: -0.200 [-0.291, -0.106], distinguishable
+- `vector-no-header`: -0.049 [-0.101, -0.002], distinguishable, borderline
 - `hybrid`: -0.021 [-0.084, +0.037], within noise
-- `hybrid+rerank`: +0.060 [+0.004, +0.121], real
+- `hybrid+rerank`: +0.060 [+0.004, +0.121], distinguishable, borderline
 
 Questions where `hybrid+rerank` had no relevant result in the top 3:
 - **R04** (reverse) Which blood thinner warns that stopping it early raises the risk of stroke and clots?  first relevant: none in top 10; top: clopidogrel:warnings_and_cautions:2

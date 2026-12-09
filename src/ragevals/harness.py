@@ -146,7 +146,8 @@ def significance(runs: list[dict], reference: str = "vector") -> str:
         return ""
     ref = {q["id"]: q["scores"][GATE_METRIC] for q in by_name[reference]["questions"]}
     lines = [
-        f"Difference in overall {GATE_METRIC} vs `{reference}` (95% paired bootstrap; an interval containing 0 is noise):"
+        f"Difference in overall {GATE_METRIC} vs `{reference}` (95% paired bootstrap, not corrected for "
+        f"{len(runs) - 1} comparisons; an interval containing 0 is noise):"
     ]
     for r in runs:
         if r["retriever"] == reference:
@@ -154,7 +155,11 @@ def significance(runs: list[dict], reference: str = "vector") -> str:
         mine = {q["id"]: q["scores"][GATE_METRIC] for q in r["questions"]}
         ids = sorted(ref)
         d, lo, hi = metrics.paired_bootstrap([mine[i] for i in ids], [ref[i] for i in ids])
-        verdict = "real" if lo > 0 or hi < 0 else "within noise"
+        excludes_zero = lo > 0 or hi < 0
+        borderline = min(abs(lo), abs(hi)) < 0.01
+        verdict = (
+            ("distinguishable" + (", borderline" if borderline else "")) if excludes_zero else "within noise"
+        )
         lines.append(f"- `{r['retriever']}`: {d:+.3f} [{lo:+.3f}, {hi:+.3f}], {verdict}")
     return "\n".join(lines)
 
