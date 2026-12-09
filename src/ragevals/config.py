@@ -23,6 +23,9 @@ class Settings(BaseSettings):
     gemini_model: str = "gemini-flash-latest"
     # Optional usage analytics (shared "events" table with the other portfolio demos)
     analytics_database_url: str | None = None
+    # Optional Cloudflare Turnstile on /ask (both needed)
+    turnstile_sitekey: str | None = None
+    turnstile_secret: str | None = None
     # Public demo limits (per client IP + daily total). Behind a proxy set TRUST_PROXY=true.
     trust_proxy: bool = False
     warmup: bool = True

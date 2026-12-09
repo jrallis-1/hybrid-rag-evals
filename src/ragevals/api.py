@@ -20,10 +20,10 @@ from typing import Annotated, Literal
 
 import psycopg
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
-from fastapi.responses import FileResponse
+from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field
 
-from . import corpus, db
+from . import corpus, db, turnstile
 from .answer import LLM, GeminiLLM, answer
 from .config import ROOT, settings
 from .events import EventLog, request_meta
@@ -56,8 +56,9 @@ app = FastAPI(
 )
 
 CSP = (
-    "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; "
-    "img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'"
+    "default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com; "
+    "style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; "
+    "frame-src https://challenges.cloudflare.com; frame-ancestors 'none'"
 )
 
 
@@ -198,10 +199,18 @@ def get_events() -> EventLog:
 
 
 @app.api_route("/", methods=["GET", "HEAD"], include_in_schema=False)
-def page(request: Request) -> FileResponse:
+def page(request: Request) -> HTMLResponse:
     if request.method == "GET":
         get_events().record("page", **_meta(request))
-    return FileResponse(STATIC / "index.html")
+    return HTMLResponse(_page_html())
+
+
+@lru_cache
+def _page_html() -> str:
+    """The page with the Turnstile site key filled in ('' = widget off)."""
+    s = settings()
+    key = s.turnstile_sitekey if (s.turnstile_sitekey and s.turnstile_secret) else ""
+    return (STATIC / "index.html").read_text(encoding="utf-8").replace("__TS_KEY__", key)
 
 
 @app.get("/health")
@@ -278,6 +287,14 @@ def ask(
     urls: Annotated[dict[str, str], Depends(get_urls)],
     llm: Annotated[LLM | None, Depends(get_llm)],
 ) -> AskOut:
+    cfg = settings()
+    if cfg.turnstile_sitekey and cfg.turnstile_secret:
+        peer = request.client.host if request.client else None
+        token = request.headers.get("cf-turnstile-response")
+        if not turnstile.verify(
+            cfg.turnstile_secret, token, client_ip(request.headers, peer, cfg.trust_proxy)
+        ):
+            raise HTTPException(403, "Security check not passed yet. Wait a moment and ask again.")
     if llm is None:
         raise HTTPException(
             503, "No LLM configured: set GEMINI_API_KEY to enable /ask. /search works without it."

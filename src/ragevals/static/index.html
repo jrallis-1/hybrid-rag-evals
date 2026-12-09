@@ -154,7 +154,7 @@
     <div class="panel">
       <div class="row">
         <input id="aq" maxlength="500" placeholder="e.g. Which antibiotics have a boxed warning about tendon rupture?">
-        <button class="btn" id="ago">Ask</button>
+        <button class="btn" id="ago">Ask</button><div id="ts"></div>
       </div>
       <div class="chips" id="aex"></div>
       <p class="muted" style="margin:10px 0 0">Retrieval with hybrid + rerank, then Gemini answers from the top 6 excerpts only. Code checks that every [n] points at a retrieved excerpt, flags an answer that cites nothing, and adds the DailyMed links; the model does not write links.</p>
@@ -190,8 +190,28 @@
 
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function pretty(section) { return section.replace(/_/g, " "); }
+  var TS_KEY = "__TS_KEY__", tsToken = null, tsId = null;
+  if (TS_KEY) {
+    window.__tsLoad = function () {
+      tsId = turnstile.render("#ts", { sitekey: TS_KEY, appearance: "interaction-only",
+        callback: function (t) { tsToken = t; }, "expired-callback": function () { tsToken = null; } });
+    };
+    var tss = document.createElement("script");
+    tss.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?onload=__tsLoad&render=explicit";
+    tss.async = true; document.head.appendChild(tss);
+  }
+  function tsHeader() {
+    if (!TS_KEY) return {};
+    var t = tsToken; tsToken = null;
+    if (tsId !== null && window.turnstile) turnstile.reset(tsId);
+    return t ? { "cf-turnstile-response": t } : {};
+  }
   async function getJSON(url, opts) {
     var r = await fetch(url, opts);
+    if (!/json/.test(r.headers.get("content-type") || "")) {
+      setTimeout(function () { location.reload(); }, 1500);
+      throw new Error("Your session check expired. Reloading the page...");
+    }
     var body = await r.json().catch(function () { return {}; });
     if (!r.ok) {
       var d = body.detail;
@@ -341,7 +361,7 @@
     $("ago").disabled = true; $("aerr").hidden = true; $("astatus").hidden = false;
     $("answer").hidden = true; $("sources").innerHTML = ""; $("ameta").textContent = "";
     try {
-      var r = await getJSON("/ask", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ question: q }) });
+      var r = await getJSON("/ask", { method: "POST", headers: Object.assign({ "content-type": "application/json" }, tsHeader()), body: JSON.stringify({ question: q }) });
       $("answer").innerHTML = md(r.answer); $("answer").hidden = false;
       var cited = {}; r.citations.forEach(function (c) { cited[c.n] = true; });
       $("ameta").textContent = "retrieval " + Math.round(r.retrieval_ms) + " ms · answer " + (r.llm_ms / 1000).toFixed(1) + " s · " +

@@ -250,3 +250,22 @@ def test_event_log_rejects_junk_headers_and_bounds_volume():
     for i in range(50):
         log.record("search", question=f"q{i}")
     assert log._q.qsize() == 1 + 20
+
+
+def test_turnstile_verify_fails_closed():
+    import httpx
+
+    from ragevals import turnstile
+
+    def client(payload=None, boom=False):
+        def handler(request):
+            if boom:
+                raise httpx.ConnectError("down")
+            return httpx.Response(200, json=payload)
+
+        return httpx.Client(transport=httpx.MockTransport(handler))
+
+    assert turnstile.verify("s", "tok", "1.2.3.4", client({"success": True})) is True
+    assert turnstile.verify("s", "tok", "1.2.3.4", client({"success": False})) is False
+    assert turnstile.verify("s", "", None, client({"success": True})) is False
+    assert turnstile.verify("s", "tok", None, client(boom=True)) is False
